@@ -3,7 +3,7 @@
 require "json"
 
 module Kit
-  # Specs, RuboCop and (when the application has its config) rails_best_practices in one answer:
+  # Specs, RuboCop and rails_best_practices in one answer:
   # the gate between two steps of a task.
   class Check
     include Output
@@ -16,8 +16,8 @@ module Kit
       usage: #{BIN} check [path ...]
         path  spec files (file, file:line, directory) go to RSpec; Ruby files and directories go to RuboCop
               no spec path: the whole suite; no path at all: the whole suite and the whole project
-      rails_best_practices also runs when the application has config/rails_best_practices.yml;
-      its warnings in the paths that are not specs count
+      rails_best_practices also runs when its gem is in the Gemfile, with the application's config or the kit's
+      default; its warnings in the paths that are not specs count
       output: the `specs` answer, one `rubocop:` line with its offenses, the `practices` answer,
               then `check: pass` or `check: fail`
       exit: 0 all pass, 1 one of them fails or could not run, 2 usage error
@@ -56,12 +56,18 @@ module Kit
 
     private
 
-    # Runs only in an application that has config/rails_best_practices.yml. Spec-only paths have nothing to review.
+    # Spec-only paths have nothing to review. Without the gem the step is skipped, and says so, unless the
+    # application has its own config: then it asked for the tool, and a missing gem fails the check.
     def practices(paths)
-      return true unless Practices.configured?(@root)
       return true if paths.empty? && !@args_empty
+      return practices_skipped unless Practices.installed?(@root) || Practices.configured?(@root)
 
       Practices.new(out: @out, runner: @runner, root: @root).run(paths).zero?
+    end
+
+    def practices_skipped
+      @out.puts "rails_best_practices: skipped, the gem is not in the Gemfile; #{Practices::INSTALL}"
+      true
     end
 
     def rubocop(args)

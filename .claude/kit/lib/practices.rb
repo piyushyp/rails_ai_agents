@@ -4,11 +4,14 @@ require "json"
 require "tempfile"
 
 module Kit
-  # Runs rails_best_practices with the application's config/rails_best_practices.yml and prints the warnings.
+  # Runs rails_best_practices and prints the warnings. The application's config/rails_best_practices.yml is used when
+  # it exists, otherwise the kit's own config.
   class Practices
     include Output
 
     CONFIG = "config/rails_best_practices.yml"
+    DEFAULT_CONFIG = File.expand_path("../rails_best_practices.yml", __dir__)
+    INSTALL = "add `gem \"rails_best_practices\", group: :development` to the Gemfile and run `bundle install`"
     LIMIT = 30
     DETAIL_LIMIT = 600
     FLAGS = %w[--limit].freeze
@@ -17,7 +20,8 @@ module Kit
         path       show only the warnings in these files or folders; the whole application is always analysed,
                    because several checks compare files with each other
         --limit N  most warnings to print (default: #{LIMIT})
-      needs: #{CONFIG} in the application, and the rails_best_practices gem in its Gemfile
+      config: #{CONFIG} of the application when it exists, otherwise the kit's default
+      needs: the rails_best_practices gem in the application's Gemfile
       output: location (file:line) and practice; where the practice names a model, helper or observer,
               .claude/rules/rails-best-practices.md says where this kit puts that code
       exit: 0 no warning in the paths, 1 warnings or the tool could not run, 2 usage error
@@ -29,8 +33,14 @@ module Kit
     # After `run`: true when the tool ran and found nothing in the paths.
     attr_reader :passed
 
+    # True when the application has its own config, so it has chosen to run the tool.
     def self.configured?(root)
       File.exist?(File.join(root, CONFIG))
+    end
+
+    def self.installed?(root)
+      lock = File.join(root, "Gemfile.lock")
+      File.exist?(lock) && File.read(lock).match?(/^\s+rails_best_practices\b/)
     end
 
     def initialize(out:, runner:, root:)
@@ -44,7 +54,6 @@ module Kit
 
       paths, limit, error = parse_args(args)
       return error if error
-      return no_config unless Practices.configured?(@root)
 
       warnings, stdout, stderr = analyse
       return no_report(stdout, stderr) unless warnings
@@ -71,18 +80,12 @@ module Kit
       [paths, limit, nil]
     end
 
-    def no_config
-      @out.puts "error: #{CONFIG} not found in #{@root.sub(Dir.home, '~')}"
-      @out.puts "help: copy config/rails_best_practices.yml of the kit into the application's config folder"
-      1
-    end
-
     # `--load-plugins` is never passed: it runs Ruby code from the analysed project.
     def analyse
       Tempfile.create(["kit-practices", ".json"]) do |file|
         file.close
         stdout, stderr, = @runner.call("bundle", "exec", "rails_best_practices", ".", "--silent", "--without-color",
-                                       "--config", CONFIG, "--format", "json", "--output-file", file.path)
+                                       "--config", Practices.configured?(@root) ? CONFIG : DEFAULT_CONFIG, "--format", "json", "--output-file", file.path)
         [parse(File.read(file.path)), stdout, stderr]
       end
     end
@@ -98,7 +101,7 @@ module Kit
       detail = cause(stdout, stderr, DETAIL_LIMIT)
       @out.puts "error: rails_best_practices did not produce a report"
       @out.puts "detail: #{quote(detail)}" unless detail.empty?
-      @out.puts "help: add `gem \"rails_best_practices\", group: :development` to the Gemfile and run `bundle install`"
+      @out.puts "help: #{INSTALL}"
       1
     end
 

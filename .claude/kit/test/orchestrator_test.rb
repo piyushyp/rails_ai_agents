@@ -170,10 +170,12 @@ class OrchestratorTest < Minitest::Test
 
   # --- check ---
 
-  def test_check_passes_when_specs_and_rubocop_pass
+  def test_check_passes_when_specs_rubocop_and_practices_pass
+    write("Gemfile.lock", "GEM\n  specs:\n    rails_best_practices (1.25.3)\n")
     out, code = kit("check", "spec/models/order_spec.rb:5", "app/models/order.rb")
     assert_equal 0, code
-    assert_equal "rspec: 1 example, 0 failed, 0 pending (0.5s)\nrubocop: 1 file, 0 offenses\ncheck: pass\n", out
+    assert_equal "rspec: 1 example, 0 failed, 0 pending (0.5s)\nrubocop: 1 file, 0 offenses\n" \
+                 "rails_best_practices: 0 warnings in app/models/order.rb (0 in the whole application)\ncheck: pass\n", out
     assert_equal %w[bundle exec rspec spec/models/order_spec.rb:5], @commands[0].first(4)
     assert_equal %w[bundle exec rubocop --format json spec/models/order_spec.rb app/models/order.rb], @commands[1]
   end
@@ -207,11 +209,15 @@ class OrchestratorTest < Minitest::Test
     { "filename" => File.join(@dir, path), "line_number" => line.to_s, "message" => message }
   end
 
-  def test_practices_needs_the_config_of_the_application
-    out, code = kit("practices")
-    assert_equal 1, code
-    assert_includes out, "error: config/rails_best_practices.yml not found"
-    assert_empty @commands
+  def test_practices_uses_the_config_of_the_application_and_otherwise_the_kit_default
+    assert_equal 0, kit("practices").last
+    config = @commands.last[@commands.last.index("--config") + 1]
+    assert_equal Kit::Practices::DEFAULT_CONFIG, config
+    assert_path_exists config
+
+    write("config/rails_best_practices.yml", "")
+    kit("practices")
+    assert_equal "config/rails_best_practices.yml", @commands.last[@commands.last.index("--config") + 1]
   end
 
   def test_practices_lists_warnings_with_paths_from_the_application_root
@@ -254,11 +260,18 @@ class OrchestratorTest < Minitest::Test
     assert_equal 2, kit("practices", "--loud").last
   end
 
-  def test_check_includes_practices_only_when_the_application_has_the_config
-    kit("check", "spec/models/order_spec.rb", "app/models/order.rb")
+  def test_check_without_the_gem_says_practices_are_skipped_unless_the_application_has_a_config
+    out, code = kit("check", "app/models/order.rb")
+    assert_equal 0, code
+    assert_includes out, "rails_best_practices: skipped, the gem is not in the Gemfile; add `gem \"rails_best_practices\""
     assert(@commands.none? { |command| command.include?("rails_best_practices") })
 
     write("config/rails_best_practices.yml", "")
+    assert_equal 1, kit("check", "app/models/order.rb", practices: nil).last
+  end
+
+  def test_check_includes_practices_when_the_gem_is_installed
+    write("Gemfile.lock", "GEM\n  specs:\n    rails_best_practices (1.25.3)\n")
     found = [warning("app/models/order.rb", 3, "default_scope is evil")]
     out, code = kit("check", "spec/models/order_spec.rb", "app/models/order.rb", practices: found)
     assert_equal 1, code

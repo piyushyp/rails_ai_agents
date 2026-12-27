@@ -50,7 +50,7 @@ Steps and who gets them:
 |---|---|---|
 | RED | `rspec-agent` | `kit run red`: the spec must fail |
 | GREEN | the agent from `routing.md` | `kit run green`: the specs must pass |
-| CLEAN | `lint-agent` | `kit run done`: specs and RuboCop must pass, and Rails best practices when the application has `config/rails_best_practices.yml` |
+| CLEAN | `lint-agent` | `kit run done`: specs and RuboCop must pass, and Rails best practices when the application has the gem |
 | REFACTOR | `tdd-refactoring-agent`, once per phase | `kit check`: if it fails, the refactor is undone |
 
 ## Report: agent to gateway

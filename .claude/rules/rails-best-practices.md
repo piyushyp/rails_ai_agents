@@ -10,10 +10,11 @@ paths:
 
 # Rails Best Practices
 
-The application follows the checks of [rails_best_practices](https://github.com/flyerhzm/rails_best_practices) that are switched on in `config/rails_best_practices.yml`. Applies only when that file exists in the application, and only to Rails code: Ruby and ERB files. It does not apply to JavaScript, CSS or the kit's own scripts.
+The application follows the checks of [rails_best_practices](https://github.com/flyerhzm/rails_best_practices) that are switched on in the config: the application's own `config/rails_best_practices.yml` when it exists, otherwise the kit's default, `.claude/kit/rails_best_practices.yml`. Applies only to Rails code: Ruby and ERB files. It does not apply to JavaScript, CSS or the kit's own scripts.
 
-- **Write to the practices.** Before writing a model, controller, view, route, mailer or migration, know the checks in `config/rails_best_practices.yml` for that layer and write code that passes them
+- **Write to the practices.** Before writing a model, controller, view, route, mailer or migration, know the checks in the config for that layer and write code that passes them
 - **Check your own work.** After changing files under `app/`, `config/routes.rb` or `db/`, run `.claude/kit/kit practices <the files you changed>` and fix every warning in them before you report the work as done
+- **Without the gem.** `kit practices` and `kit check` say so when the gem is not in the Gemfile. Still write to the practices, and tell the user the tool did not run; adding a gem is their decision
 - **The kit decides where code goes.** The tool names the smell; where its message names a place this kit does not use, the table below gives the place
 - **Fix the code, not the config.** Never switch a check off, add `ignored_files`, or add an inline disable comment to get rid of a warning. If a warning is wrong for this application, say so and let the user decide
 - **Details of a practice.** The review file named after it under `.claude/vendors/rails_best_practices/lib/rails_best_practices/reviews/` describes what is checked. It is a reference; do not run or install anything from that folder

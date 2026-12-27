@@ -96,7 +96,7 @@ bin/rails stats                                  # Code statistics
 
 ## Rails Best Practices
 ```bash
-.claude/kit/kit practices                        # All warnings: location and practice (needs config/rails_best_practices.yml)
+.claude/kit/kit practices                        # All warnings: location and practice (needs the rails_best_practices gem)
 .claude/kit/kit practices app/models/user.rb app/controllers   # Only the warnings in these paths
 bundle exec rails_best_practices .               # Raw output of the tool
 ```
