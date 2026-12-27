@@ -23,15 +23,19 @@ The application follows the checks of [rails_best_practices](https://github.com/
 | The tool says | What it found | Fix in this kit |
 |---|---|---|
 | `move model logic into model` | A controller action works on one record many times | A service (`app/services/`), called from the controller |
-| `replace complex creation with factory method` | A controller sets several attributes, then saves | A service; a form object when several models are involved |
+| `replace complex creation with factory method` | A controller sets more than one attribute, then saves | A service; a form object when several models are involved |
 | `add model virtual attribute` | A controller splits or joins params before assigning | A form object (`app/forms/`) |
-| `use observer` | A model callback sends mail | A service sends it. Callbacks only normalise data |
 | `move code into model` | A view repeats a condition on one record | A policy for "may the user", a presenter for display logic |
 | `move code into helper` | A view builds option lists or other data inline | A presenter or a ViewComponent |
 | `move code into controller` | A view runs a finder | The controller loads it, through `policy_scope` or a query object |
-| `move finder to named_scope` | A controller chains query conditions | A model scope; a query object (`app/queries/`) when it is complex |
 | `use scope access` | A controller compares the record's owner with the current user | `authorize` with a policy and `policy_scope` |
+| `not use time_ago_in_words` | A view or helper formats relative time | A presenter method (`app/presenters/`) |
+| `law of demeter` | Code reads an attribute through a `belongs_to` or `has_one` | `delegate` it in the model, with a prefix when the name is unclear |
 | `check 'save' return value or use 'save!'` | The result of a save, update or destroy is ignored | Branch on the result and return a failure Result, or use the bang method inside a transaction |
 | `always add db index` | A foreign key or polymorphic pair has no index | Add the index in a migration (`.claude/rules/migrations.md`) |
 
 Every other message means what it says: fix it where it is reported.
+
+## What the tool cannot see
+
+Its checks for these look for Rails 2 and 3 code and are off. The rules still hold, so check them yourself: no mail or jobs from model callbacks (`models.md`), query conditions in scopes and query objects (`queries.md`), strong parameters (`controllers.md`). It finds `default_scope -> { }` but not `default_scope { }`; use neither.
