@@ -51,7 +51,7 @@ Given that change description, do this:
    - **Proposed Change**: What the fix/change looks like from the user's perspective. No implementation details.
    - **Acceptance Criteria**: 1-3 Given/When/Then scenarios. Keep it focused and testable.
    - **Files Likely Affected**: Analyze the codebase to identify specific file paths. Use Glob/Grep if needed.
-   - **Assumptions**: Document any best-guess decisions. NO `[NEEDS CLARIFICATION]` markers — make reasonable assumptions and document them here.
+   - **Assumptions**: Document any best-guess decisions. NO `[NEEDS CLARIFICATION]` markers — make reasonable assumptions and document them here. Exception: [a user story as input](#when-the-input-is-a-user-story).
    - **Type**: Classify as Bug Fix, Small Feature, or Refactor.
 
    Note: The script created `spec.md` from the full spec-template. You must **overwrite** it entirely with the lightweight change-spec structure.
@@ -67,9 +67,17 @@ Given that change description, do this:
    - Output the branch name and spec file path
    - Suggest next step: `/sdd-change:tasks`
 
+## When the Input Is a User Story
+
+A story file (`US-...`) is settled text. Its rules, scenarios and messages go into the spec as they stand.
+
+- A gap or contradiction in **behaviour** (a rule, limit, permission, message, or what is saved) is a question for the user. Ask it before writing the spec; if you cannot ask, list the questions and stop.
+- What the story marks as blocked or open is left out and reported, never filled in.
+- **Assumptions** then holds technical decisions only.
+
 ## Quick Guidelines
 
 - Focus on WHAT is broken and WHAT the fix looks like — not HOW to implement
 - Keep it to one page — if it needs more, use the full `/sdd:specify`
-- Make decisions, don't defer them — document assumptions instead of asking questions
+- Make decisions, don't defer them — document assumptions instead of asking questions (not for [a user story](#when-the-input-is-a-user-story))
 - No checklists, no quality validation loops, no [NEEDS CLARIFICATION] markers

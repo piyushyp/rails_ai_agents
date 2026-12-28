@@ -48,6 +48,7 @@
 <!--
   Any assumptions made when writing this spec.
   Document best-guess decisions here instead of using [NEEDS CLARIFICATION] markers.
+  When the input is a user story: technical decisions only; a gap in behaviour is asked of the user.
 -->
 
 - [Assumption about scope, context, or constraints]

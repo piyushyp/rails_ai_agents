@@ -14,3 +14,10 @@
 .claude/projects/
 .claude/todos/
 .claude/settings.local.json
+
+# Repositories cloned from .claude/vendors.yaml
+.claude/vendors/*
+!.claude/vendors/.gitignore
+
+# Skill links made by .claude/hooks/vendors.rb from .claude/vendors.yaml
+.claude/skills/vendor--*

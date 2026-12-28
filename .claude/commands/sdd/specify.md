@@ -244,6 +244,15 @@ Given that feature description, do this:
 
 **NOTE:** The script creates and checks out the new branch and initializes the spec file before writing.
 
+## When the Input Is a User Story
+
+A story file (`US-...`) is settled text. Its rules, scenarios and messages go into the spec as they stand. This section wins over "informed guesses" and "reasonable defaults" anywhere in this command.
+
+- A gap or contradiction in **behaviour** (a rule, limit, permission, message, or what is saved) becomes `[NEEDS CLARIFICATION: ...]`, however many there are: the limit of 3 does not apply, and none is replaced by a guess.
+- What the story marks as blocked or open is left out and reported, never filled in.
+- **Assumptions** then holds technical decisions only.
+- A measure the story does not give is not invented: Success Criteria says that no target exists.
+
 ## Quick Guidelines
 
 - Focus on **WHAT** users need and **WHY**.

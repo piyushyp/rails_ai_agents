@@ -16,3 +16,5 @@ paths:
 - Prefer `respond_to` with `format.html` and `format.turbo_stream` for Hotwire
 - Test with request specs in `spec/requests/`, not controller specs
 - Always test: authentication, authorization (404 for unauthorized), valid/invalid params
+- API endpoints: object ids, bounded sizes, permitted fields and rate limits follow `api-security.md`
+- Web actions: session reset on login, private responses with `Cache-Control: private, no-store`, file access by id (`web-security.md`)

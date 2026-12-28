@@ -1,8 +1,9 @@
 # Rails AI Agents
 
-A production-ready Claude Code setup for Ruby on Rails development: **19 specialized agents**, **26 slash commands** (including the [SDD kit](#spec-driven-development-sdd-kit)), **18 skills**, **14 rules** (11 path-scoped + 3 always-on), **1 MCP**, and **6 lifecycle hooks**. Drop it into your project and your AI assistant instantly knows Rails conventions, TDD workflows, and production patterns.
+A production-ready Claude Code setup for Ruby on Rails development: **19 specialized agents**, **30 slash commands** (including the [SDD kit](#spec-driven-development-sdd-kit) and the [`/orchestrate` gateway](#orchestrator-orchestrate)), **19 skills**, **15 rules** (12 path-scoped + 3 always-on), **1 MCP**, and **6 lifecycle hooks**. Drop it into your project and your AI assistant instantly knows Rails conventions, TDD workflows, and production patterns.
 
 Also includes:
+- [`/orchestrate`](#orchestrator-orchestrate) — one gateway that builds the user stories of a sprint plan in the given order, with the agents working in tandem.
 - [Spec Driven Development (SDD) kit](#spec-driven-development-sdd-kit) — a full specification-to-implementation pipeline + lightweight mode for bug fixes.
 - a separate 37signals-style conventions pack (`.claude_37signals/`) for teams that prefer rich models + Minitest over the default layered setup.
 - Claude Code Extensibility Guide
@@ -27,6 +28,7 @@ cp -r .claude/ /path/to/your-rails-app/.claude/
 | Default setup (layered architecture, RSpec, Pundit, PostgreSQL) | `.claude/` |
 | 37signals-style conventions (rich models, concerns, Minitest) | `.claude_37signals/` **instead of** `.claude/` |
 | Spec Driven Development commands (`/sdd:*`, `/sdd-change:*`) | `.specify/` in addition to your chosen `.claude*` pack |
+| [rails_best_practices](#rails-best-practices) checks, tuned to this kit | Nothing extra: the config comes with `.claude/`. Add the gem to your app |
 | Statusline | `statusline/` |
 | Sentry integration | `mcp/sentry_monitor/` |
 
@@ -81,12 +83,16 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 
 ### Commands (`.claude/commands/`)
 
-26 slash commands across 4 namespaces. See also [SDD commands](#sdd-commands-claudecommandssdd) below.
+30 slash commands across 4 namespaces. See also [SDD commands](#sdd-commands-claudecommandssdd) below.
 
-#### Standalone (7)
+#### Standalone (11)
 
 | Command | Purpose |
 |---|---|
+| `/orchestrate` | The one gateway: takes a sprint plan, story ids or any request and runs the right flow with the right agents. See [Orchestrator](#orchestrator-orchestrate) |
+| `/user-story` | Writes implementation-ready user stories, one file per story, asking questions first |
+| `/srs` | Writes a requirements specification with numbered requirements, rules and use cases |
+| `/story-next` | Lists the stories that can be built next (read-only) |
 | `/feature-spec` | Structured interview to write a complete spec with Gherkin scenarios |
 | `/feature-spec-review` | Scores specs, identifies gaps, generates missing scenarios |
 | `/feature-plan` | Converts spec into TDD implementation plan with PR breakdown |
@@ -107,7 +113,7 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 
 ### Skills (`.claude/skills/`)
 
-18 skills with reference docs. Two patterns: **task skills** (user-invocable workflows) and **knowledge skills** (auto-loaded conventions).
+19 skills with reference docs. Two patterns: **task skills** (user-invocable workflows) and **knowledge skills** (auto-loaded conventions).
 
 | Skill | Type | Purpose |
 |---|---|---|
@@ -115,6 +121,7 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 | `security-audit` | Task | OWASP Top 10 audit with Brakeman (runs with opus) |
 | `accessibility-review` | Task | WCAG 2.2 AA audit with axe-core / Lighthouse / Pa11y, progressive-disclosure references for ARIA patterns and Rails snippets (runs with opus) |
 | `codex-review` | Task | Independent second opinion from OpenAI Codex CLI on plans, diffs, or specs |
+| `story-readiness` | Task | Decides whether a story or spec can be built as written: Ready, Ready with questions, Not ready (read-only) |
 | `dependabot-review` | Task | Reviews Dependabot gem upgrade PRs for breaking changes and merge readiness |
 | `behavioral-guidelines` | Knowledge | Guidelines to reduce common LLM coding mistakes (auto-loaded) |
 | `rails-architecture` | Knowledge | Layered architecture decisions (runs with opus) |
@@ -132,9 +139,9 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 
 ### Rules (`.claude/rules/`)
 
-14 rules: 11 path-scoped (auto-load when Claude works on matching files) and 3 always-on.
+15 rules: 12 path-scoped (auto-load when Claude works on matching files) and 3 always-on.
 
-#### Path-scoped (11)
+#### Path-scoped (12)
 
 | Rule | Scoped to |
 |---|---|
@@ -149,6 +156,7 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 | `views.md` | `app/views/**`, `app/components/**`, `app/presenters/**` |
 | `testing.md` | `spec/**` |
 | `anti-patterns.md` | `app/**/*.rb`, `spec/**/*.rb` |
+| `rails-best-practices.md` | `app/**/*.rb`, `app/**/*.erb`, `config/routes.rb`, `db/migrate/**`, `db/seeds.rb` |
 
 #### Always-on (3)
 
@@ -163,6 +171,7 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 | Hook | Event | What it does |
 |---|---|---|
 | **SessionStart** | Session begins | Injects project context (branch, Ruby/Rails version, pending migrations) |
+| **SessionStart** | Session begins | Clones the repositories in `.claude/vendors.yaml` on the first run, then prints where each one applies |
 | **PostToolUse** | After Edit/Write | Auto-formats Ruby files with RuboCop |
 | **PreToolUse** | Before Bash | Blocks destructive commands (rm -rf, DROP TABLE, force push to main) |
 | **TaskCompleted** | Task marked done | Quality gate: reminds to run tests and linting |
@@ -300,6 +309,97 @@ For bug fixes and small features that don't need the full SDD ceremony. Three co
 
 The lightweight pipeline warns you if your change looks too complex (>3 acceptance criteria or >6 files affected) and suggests switching to the full pipeline.
 
+## Orchestrator (`/orchestrate`)
+
+One command in front of everything else. It takes a sprint plan and carries its user stories, **in the order of the plan**, to reviewed and tested code. A single request (a feature, a small change, a production error, a review, a question) enters through the same command and is sent to the flow that fits. The agents, skills, rules and every `/sdd:*`, `/sdd-change:*` and `/sentry:*` command are unchanged and still work on their own.
+
+```bash
+/user-story requirements/billing.md            # write the stories (or bring your own in the same format)
+/orchestrate requirements/sprints/sprint-12.md # build them in the order of the sprint plan
+/orchestrate US-003 US-001                     # or name the stories and their order directly
+/orchestrate                                   # continue an interrupted run
+```
+
+| Stage | What happens | Decided by |
+|---|---|---|
+| Intake | Sprint plan, stories and use cases are read and checked: every id exists, no story before one it needs, no circle; an Approval Gate in the plan is `APPROVED` and story manifests are pinned, where they exist | `kit stories` (exit code) |
+| Readiness | Each story is checked; one that is not ready is set aside with its questions | `story-readiness` skill |
+| Approval | Build order, flow per story and stories set aside are shown; nothing is written before a yes | you |
+| Build | Per story: `/sdd:specify` → `plan` → `tasks`, then each task goes RED (`rspec-agent`), GREEN (the layer's agent), CLEAN (`lint-agent`); `tdd-refactoring-agent` after each phase | `kit run red`, `green`, `done` (exit codes) |
+| Close | `code-review`, `security-audit`, `database-reviewer` for migrations, `/sdd:validate` against the story and its use cases | `kit run story <id> done`, refused while a task is open |
+| Report | Stories and use cases built, failed, blocked or set aside, with the trace use case → story → task → files | `kit run report --trace` |
+
+- **Order:** the sprint plan's order is the build order. Links between stories (`Dependencies`) and to use cases (`Use Cases`) are checked and traced, never used to reorder. A conflict stops the run before any code
+- **Tandem:** every agent gets the same handoff form and returns the same report form. An agent's "done" moves nothing; the gate's exit code does
+- **Failure:** a task gets two attempts. The second failure fails its story, writes a lesson to `.specify/memory/lessons-learned.md` and blocks the stories that need it; the others go on in order
+- **Resume:** the state is in `.specify/orchestrator/run.json`. Call `/orchestrate` again and it continues at the next open task
+
+| File | Holds |
+|---|---|
+| `.claude/commands/orchestrate.md` | The gateway |
+| `.claude/orchestrator/intake.md` | Layout of the sprint plan; the story fields and use case ids that are read |
+| `.claude/orchestrator/routing.md` | The one task-to-agent table; `kit run tasks` reads it |
+| `.claude/orchestrator/contracts.md` | Handoff and report forms, the `run.json` format, story and task states |
+| `docs/orchestrator/orchestrator.pdf` | Five diagrams: gateway, pipeline, task loop, task states, sprint plan and trace |
+
+Limits: the gateway is a set of instructions that a model follows; the checks, gates and state file are code. It runs in the main session, because a subagent cannot start other agents. `/sdd:implement-subagents` and `implementation-agent` keep their own routing tables for use outside the gateway.
+
+## Vendors
+
+Third-party material the kit uses, pinned to a full commit in `.claude/vendors.yaml`. Reference repositories are read by the agents at a stage; skill repositories are linked into `.claude/skills` for the main session. How each vendor is used at each stage, and how the agents receive it, is in [docs/vendors/README.md](docs/vendors/README.md).
+
+- **Commands:** `ruby .claude/hooks/vendors.rb` shows the state; `sync` clones and links; `check` changes nothing and exits 1 on anything missing.
+- **Guidance:** `kit run guidance <US-id> [task] --stage plan|implement|review` prints the vendor files a handoff names; the stage map is in `.claude/orchestrator/routing.md`.
+- **Rules:** `.claude/rules/vendors.md`.
+
+| Vendor | What the kit takes from it |
+|---|---|
+| [axi](https://github.com/kunchenguid/axi) | Ten principles for scripts and tools that agents run (compact output, small default fields, truncation, totals, clear empty states, structured errors, no prompts). Applied when planning, writing and reviewing rake tasks, scripts, hooks, CLIs and MCP tools, so their output costs fewer tokens and needs fewer follow-up calls |
+| [rails_best_practices](https://github.com/flyerhzm/rails_best_practices) | The description of each Rails practice it checks (models, controllers, views, routes, mailers, migrations). Read when planning and reviewing such code and when a warning needs explaining. The checks themselves run from the gem in the application; see [Rails best practices](#rails-best-practices) |
+
+Needs `git` and `ruby` on the PATH. Without network access the clone fails, the session continues, and the kit works as before.
+
+## Rails best practices
+
+The kit adopts [rails_best_practices](https://github.com/flyerhzm/rails_best_practices) without a new agent: the existing agents write to its checks and the existing gate runs them.
+
+```bash
+# the only setup, in the application's Gemfile:  gem "rails_best_practices", group: :development
+.claude/kit/kit practices                       # all warnings, as location and practice
+.claude/kit/kit practices app/models/order.rb   # only the warnings in the files you changed
+```
+
+| Piece | What it does |
+|---|---|
+| `.claude/kit/rails_best_practices.yml` | The default config, used in every application without its own (`config/rails_best_practices.yml` in this repository links to it). 24 checks on, each with the agent, rule or design reason behind it. Two thresholds differ from the tool's defaults so that the kit's own controller pattern passes and the "fat controller" that `controller-agent` warns about does not. Off: checks that contradict the agents (repeated `authorize`, `present?`, unused methods while building bottom up), checks that only match Rails 2 and 3 code, and style, which RuboCop owns |
+| `.claude/rules/rails-best-practices.md` | Loads for every agent that works on Ruby or ERB files under `app/`, on `config/routes.rb` or on `db/` (not for JavaScript or CSS): write to the checks, run `kit practices` on the files you changed, fix the code and never the config. Its table says where this kit puts the code when the tool says "into model" or "into helper": a service, a form object, a policy, a presenter or a ViewComponent |
+| `.claude/vendors.yaml` | Pins the repository as a read-only reference: the README and one review file per practice, for planning, reviewing and explaining a warning |
+| `.claude/kit/kit practices` | Runs the gem with the application's config and prints only location and practice. The whole application is analysed; path arguments filter the answer |
+| `.claude/kit/kit check` | Includes the practices when the gem is in the Gemfile, so the `done` gate of `/orchestrate` refuses a task whose files have a warning |
+
+To change something for one application, copy the default to its `config/rails_best_practices.yml`; that file then replaces the default. Without the gem, `kit check` prints that the step was skipped and which line to add; if the application has its own config, a missing gem fails the check. The kit never passes `--load-plugins`, which would run Ruby code from the analysed project.
+
+## Kit commands (`.claude/kit/`)
+
+Wrappers around everyday commands that give an agent a short, structured answer instead of the raw output. Built to the [axi](https://github.com/kunchenguid/axi) principles. Ruby standard library only; `.claude/rules/cli.md` tells the agents to prefer them.
+
+| Command | What the agent reads |
+|---|---|
+| `.claude/kit/kit specs [path] [--full] [--fail-fast] [--only-failures]` | `rspec: 212 examples, 2 failed, 1 pending (14.2s)`, then one row per failure: location, example, error (first 300 characters). `--full` gives the whole message and the application's backtrace lines |
+| `.claude/kit/kit routes [text ...] [--limit N]` | `count: 7 of 143 total`, then verb, path, action, helper for the routes that contain every text. No match prints `routes: 0 of 143 routes match "invoices"` |
+| `.claude/kit/kit practices [path ...] [--limit N]` | `rails_best_practices: 2 warnings in app/models (5 in the whole application)`, then location and practice per warning. Needs the gem in the Gemfile |
+| `.claude/kit/kit check [path ...]` | The `specs` answer, `rubocop: 3 files, 0 offenses` with one row per offense, the `practices` answer, then `check: pass` or `check: fail`. The gate between two steps of a task |
+| `.claude/kit/kit stories <sprint plan \| US-id ...>` | `plan: sound, 3 stories in build order`, then order, id, title, status, points, needs, use cases. Problems (missing story or use case, a story placed before one it needs, a circle, a plan not approved, a story not pinned) are listed and exit with 1 |
+| `.claude/kit/kit run <command>` | State of a sprint run in `.specify/orchestrator/run.json`: `start`, `status`, `story`, `tasks`, the gates `red`, `green`, `done`, `fail`, and `report`. Every answer ends with a `next:` line |
+| `.claude/kit/kit` | What the tool is and its commands; `<command> --help` for flags and examples |
+
+- Exit codes: 0 success, 1 failed specs or a command that could not run, 2 usage error. Unknown flags are refused, never ignored
+- Errors are printed on stdout as `error:`, `detail:` and `help:` lines, without the backtrace
+- `specs` runs `bundle exec rspec` with the JSON formatter; `routes` reads `bin/rails routes --expanded`. Neither changes how specs or routes behave
+- `practices` runs `bundle exec rails_best_practices . --format json` with the application's config or the kit's default
+- `check` runs `bundle exec rubocop --format json` and never corrects anything; `run` moves a task only when RSpec or the check gives the result its gate asks for
+- Tests: `ruby .claude/kit/test/kit_test.rb` and `ruby .claude/kit/test/orchestrator_test.rb`
+
 ## Scripts (`scripts/`)
 
 | Script | Purpose |
@@ -321,6 +421,7 @@ Custom MCP servers that extend Claude Code with external integrations.
 | Document | Purpose |
 |---|---|
 | [Your First SDD Feature](docs/your-first-sdd-feature.md) | Step-by-step onboarding walkthrough for new developers using the SDD kit |
+| [Future scope: brownfield projects](docs/future-scope/brownfield.md) | Planned: how the kit works on existing Rails applications (drift checks, deltas, breaking changes) |
 | [SDD Team Scalability Analysis](docs/sdd-team-scalability-analysis.md) | Risks, gaps, and roadmap for scaling SDD to a 30-developer team |
 | [Rails Development Principles](docs/rails-development-principles.md) | Universal software principles, Rails doctrine, modern Rails 8 architecture, testing, security, and performance |
 | [Prompt Engineering for Claude Code](docs/prompt-engineering-for-claude-code.md) | Writing effective prompts for Claude Code in web development, with Rails-specific patterns |

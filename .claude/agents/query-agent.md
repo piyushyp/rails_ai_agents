@@ -78,6 +78,13 @@ end
 
 See [patterns.md](references/query/patterns.md) for the ApplicationQuery base class and full implementations (search, reporting, joins, full-text, geolocation, pagination).
 
+## Secure Coding
+
+- Bind every value; no string built with `+`, `#{}` or `format`.
+- Sort columns and filter names come from an allowlist.
+- A value stored safely is still bound when a later query reads it (second-order SQL injection).
+- Source: `.claude/rules/secure-coding.md`, `queries.md`.
+
 ## References
 
 - [patterns.md](references/query/patterns.md) -- ApplicationQuery base class and 7 query object implementations

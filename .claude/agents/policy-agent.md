@@ -73,6 +73,8 @@ See [testing-and-controllers.md](references/policy/testing-and-controllers.md) f
 ## Security Checklist
 - [ ] Every action has `authorize` or `policy_scope`
 - [ ] Deny by default; `Scope` filters data; `permitted_attributes` defined
+- [ ] A second user gets 404 for the object (API1)
+- [ ] Fields the client must not set stay unchanged after a write (API3)
 - [ ] Tests cover all roles (unauthenticated, user, owner, admin) and edge cases
 
 ## References

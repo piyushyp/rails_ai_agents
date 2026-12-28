@@ -1,0 +1,98 @@
+# Third-party material this project uses. Every entry is pinned to a full commit (ref).
+#
+# Two sections:
+#
+#   vendors  reference repositories. Cloned, unchanged, into .claude/vendors/<name>. An agent reads one
+#            file of them at a stage, as the entry's use says. Nothing is linked.
+#   skills   repositories of Claude Code skills. Each skill in enable is linked into
+#            .claude/skills/vendor--<skill> (a symlink, git-ignored), so Claude Code loads it beside the
+#            kit's own skills.
+#
+# use: is required on every entry, one item per way it is used. An entry without a complete use: is
+# neither cloned nor linked. The items:
+#   vendors  {mode: tandem, stage: plan | implement | review, read: <file or folder of the repository>, when: <the work>}
+#   skills   {mode: inject, parts: all | [<enabled skills>], when: <the work>}
+#
+# The keys:
+#   url      https://, ssh:// or git@ address of the repository
+#   ref      full 40-character commit SHA. Branches and tags are refused. To update: change ref, then run sync.
+#   paths    vendors, optional: check out only these paths (gitignore style). Default: the whole repository.
+#   path     skills: the folder of the repository that holds the skills. Default: the root.
+#   enable   skills: the skill folders to link.
+#   off      skills: upstream skills reviewed and left off, each with its reason. sync names every upstream
+#            skill that is in neither enable nor off.
+#
+# ruby .claude/hooks/vendors.rb sync clones and links. check changes nothing and exits 1 on anything
+# missing. The rules are in .claude/rules/vendors.md.
+
+vendors:
+  axi:
+    url: https://github.com/kunchenguid/axi.git
+    ref: "15742d1e10b0e04949ea830eeea0d9204d5762c9"
+    paths:
+      - /LICENSE
+      - /principles.yaml
+      - /.agents/skills/axi/
+      - /docs/readme-reference.md
+    use:
+      - {mode: tandem, stage: plan, read: .agents/skills/axi/SKILL.md, when: "the feature adds or changes a script, rake task, hook, CLI or MCP tool that an agent will run"}
+      - {mode: tandem, stage: implement, read: .agents/skills/axi/SKILL.md, when: "writing the output, errors, flags or exit codes of such a script or tool"}
+      - {mode: tandem, stage: review, read: .agents/skills/axi/SKILL.md, when: "the diff touches such a script or tool"}
+
+  rails_best_practices:
+    url: https://github.com/flyerhzm/rails_best_practices.git
+    ref: "1352f9cea6cb9ed583251b1d51785645fde4fd58"
+    paths:
+      - /MIT_LICENSE
+      - /README.md
+      - /rails_best_practices.yml
+      - /lib/rails_best_practices/reviews/
+    use:
+      - {mode: tandem, stage: plan, read: README.md, when: "the feature adds or changes models, controllers, views, routes, mailers or migrations"}
+      - {mode: tandem, stage: implement, read: lib/rails_best_practices/reviews/, when: "a rails_best_practices warning needs explaining; read the review file named after the practice"}
+      - {mode: tandem, stage: review, read: README.md, when: "the diff touches app/, config/routes.rb or db/"}
+
+skills:
+  uipro:
+    url: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git
+    ref: "8b5fb8cac306bca82d2842e99231f3ff561955ef"
+    path: .claude/skills
+    enable: [ui-ux-pro-max, ui-styling]
+    use:
+      - {mode: inject, parts: all, when: "a screen is designed, styled or reviewed; ERB, ViewComponent and Tailwind pages count"}
+    off:
+      design: logos, banners, icons and social pictures; partly made with paid outside services
+      design-system: overlaps with the token skills of xias
+      brand: sets a brand of its own; the project has its own brand profile
+      banner-design: advertising banners; unrelated to this application
+      slides: presentations; not part of this application
+
+  xias:
+    url: https://github.com/plugin87/ux-ui-agent-skills.git
+    ref: "d0ee2fa38edea5eba0b3d3a4a43f6b7e9ab923a6"
+    path: .claude/skills
+    enable: [design-doctrine, design-screen, design-component, design-code, design-tokens, data-dashboard, design-review, critique, a11y-audit, ux-writing, design-qa, performance, prototype]
+    use:
+      - {mode: inject, parts: all, when: "a screen is designed, written, built or reviewed; ERB, ViewComponent and Tailwind pages count"}
+    off:
+      brandkit: makes a brand; the project has its own brand profile
+      apply-aesthetic: takes the look of a named product
+      migrate-design-system: only where a design system is to be migrated
+      image-to-code: needs reference pictures; switch it on where a project has them
+      redesign: for an existing site
+      figma-integration: needs a Figma file; switch it on where a project has one
+      token-build: needs the repository's own build set-up
+      scaffold-project: writes a project layout of its own; the Rails layout is fixed
+      governance: versioning of a design system; not needed yet
+      gate: runs the repository's own checks, which exist only after installing it
+      ship: release steps of its own; unrelated
+      observe: reads session logs; unrelated
+      grill-me: asks its own questions; questions go through the kit's own process
+
+  unslop:
+    url: https://github.com/erkamyaman/unslop-anything.git
+    ref: "7fc2494c100267c7d3b0c7e4e6ce22dc1aa467eb"
+    path: skills
+    enable: [unslop-anything]
+    use:
+      - {mode: inject, parts: all, when: "a screen or a text looks generic or machine-made and is to be made specific"}

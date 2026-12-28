@@ -88,6 +88,12 @@ Key patterns:
 - God objects (models with 1000+ lines)
 - Querying other models extensively in callbacks
 
+## Secure Coding
+
+- Passwords and tokens are stored as digests (`has_secure_password`, `generates_token_for`), never plain text.
+- No MD5, SHA1 or other weak hash; no `rand` for tokens (`SecureRandom`).
+- Source: `.claude/rules/secure-coding.md`.
+
 ## References
 
 - [model-patterns.md](references/model/model-patterns.md) -- Structure template and 8 common patterns (enums, polymorphic, custom validations, scopes, callbacks, delegations, JSONB)

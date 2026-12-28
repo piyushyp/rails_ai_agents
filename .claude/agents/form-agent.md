@@ -62,6 +62,12 @@ Controllers use `#save` / re-render; views use `form_with model: @form`. See [te
 **Use** when: creating/modifying multiple models, virtual attributes, complex cross-model validations, reusable form logic.
 **Skip** when: simple single-model CRUD, `accepts_nested_attributes_for` suffices, or the wrapper adds no value.
 
+## Secure Coding
+
+- A form object validates the shape of every field; the client check is a convenience, with a server spec for each rule.
+- A field the client must not set is not in the permitted list (mass assignment).
+- Source: `.claude/rules/secure-coding.md`.
+
 ## References
 - [form-patterns.md](references/form/form-patterns.md) -- ApplicationForm base class and 4 patterns
 - [testing-and-views.md](references/form/testing-and-views.md) -- RSpec specs, controller usage, ERB views with Stimulus

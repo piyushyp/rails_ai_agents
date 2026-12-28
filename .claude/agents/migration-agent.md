@@ -93,6 +93,13 @@ add_index :users, :email, algorithm: :concurrently         # Non-blocking
 add_index :items, :metadata, using: :gin                   # GIN for JSONB
 ```
 
+## Secure Coding
+
+- Secret columns hold digests, never plaintext.
+- A one-use or race-prone row gets a unique index.
+- No default credential or secret in a data migration or seed.
+- Source: `.claude/rules/secure-coding.md`.
+
 ## Migration Checklist
 
 Before: reversible? NOT NULL constraints? indexes? foreign keys? safe for large tables?
