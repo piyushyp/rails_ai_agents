@@ -77,6 +77,11 @@ See [testing-and-controllers.md](references/policy/testing-and-controllers.md) f
 - [ ] Fields the client must not set stay unchanged after a write (API3)
 - [ ] Tests cover all roles (unauthenticated, user, owner, admin) and edge cases
 
+## Secure Coding
+
+- A refused attempt is logged with the user id and the action.
+- Authorization is checked at each layer: the controller calls `authorize`, the policy decides, and a database constraint holds any invariant the policy relies on (2.1, defence in depth).
+
 ## References
 - [policy-patterns.md](references/policy/policy-patterns.md) -- ApplicationPolicy base + 5 policy patterns
 - [testing-and-controllers.md](references/policy/testing-and-controllers.md) -- RSpec tests, controller integration, view checks

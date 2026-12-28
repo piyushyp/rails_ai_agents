@@ -117,6 +117,15 @@ end
 - Params pass through strong parameters; the object is loaded through `authorize` or `policy_scope`.
 - `skip_before_action :authenticate` only with a comment saying why.
 - Errors show a generic message; no backtrace or `e.message` in a response.
+- Login failures return one message whether the user or the password was wrong; a denied action returns 403, never 200 or 500.
+- Login and API endpoints are rate-limited (Rack::Attack or the gateway); a throttled request gets 429 and is logged.
+- `reset_session` on login and on any privilege change; tokens never go in a URL or a log.
+- API errors use one schema: an error code, a message and the request id. No class name or stack appears in the body.
+- A throttled response carries `Retry-After`.
+- A webhook receiver verifies the signature (constant-time compare) before it parses the body.
+- A sensitive action (changing email or password, a payout) asks for the password again within a short window (3.3 Q2).
+- Sessions expire after an idle timeout and an absolute maximum; both values are configuration, not framework defaults (3.3 Q2).
+- A successful login and a new session are logged with user id and IP; never the password (3.3 Q3).
 - Source: `.claude/rules/secure-coding.md`, `web-security.md`, `api-security.md`.
 
 ## References

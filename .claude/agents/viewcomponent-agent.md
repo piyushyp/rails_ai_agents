@@ -86,6 +86,11 @@ Use template variants for responsive layouts:
 - [ ] Lookbook preview with default + main variant scenarios
 - [ ] RuboCop passes, no N+1 queries, accessibility (ARIA) and responsive design verified
 
+## Front-end Checks
+
+- The root element is the semantic one: `button` for an action, `a` for navigation, never a `div` with a click handler (8.1.6).
+- Decorative icons are `aria-hidden="true"`; an icon-only control has an `aria-label` (8.2.5).
+
 ## References
 - [component-examples.md](references/viewcomponent/component-examples.md) -- Full implementations: ProfileCardComponent, collection rendering, polymorphic slots, Stimulus integration, i18n, anti-patterns
 - [testing-and-previews.md](references/viewcomponent/testing-and-previews.md) -- RSpec test structure, slot tests, render? tests, collection tests, Lookbook preview examples

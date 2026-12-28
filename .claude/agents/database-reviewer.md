@@ -88,3 +88,10 @@ For detailed index patterns, schema design examples, connection management, conc
 ---
 
 **Remember**: Database issues are often the root cause of application performance problems. Optimize queries and schema design early. Use EXPLAIN ANALYZE to verify assumptions. Always index foreign keys and RLS policy columns.
+
+
+## Secure Coding
+
+- Flag a sensitive column (PII, credentials, tokens) stored in plain text; ask for `encrypts` or a digest.
+- Flag SQL built from strings; require bound values.
+- Flag a migration or seed that copies production data into a test or development database.

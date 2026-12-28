@@ -106,6 +106,13 @@ end
 - Validate at entry; allowlist hosts for outbound calls (`api-security.md`, API7).
 - A check and the write it guards run in one transaction, with a lock or a unique index.
 - No `eval`, shell or `constantize` on input. An archive is checked for entry paths and total size before extracting.
+- An outbound call sends only the fields the remote needs and sets a timeout.
+- Third-party keys are scoped per environment and come from credentials, never from code.
+- A third-party error is logged without its response body.
+- Webhook processing rejects an event whose timestamp is outside a short window, and a repeated event id does nothing (replay).
+- An outbound call has a bounded retry count with backoff, a fallback, and a circuit breaker for a remote that keeps failing.
+- A service that moves value, grants access or reads another user's data names its threats (spoofing, tampering, elevation of privilege, etc.) and maps each to a mitigation in its spec (2.2).
+- A validation failure returns before any side effect runs; no email, job or write happens on a rejected input (3.2 Q3).
 - Source: `.claude/rules/secure-coding.md`.
 
 ## References

@@ -86,6 +86,11 @@ end
 ALWAYS write request specs for Turbo Streams using `Accept: text/vnd.turbo-stream.html`.
 See [testing.md](references/turbo/testing.md) for examples, matchers, and debugging tips.
 
+## Front-end Checks
+
+- Every Turbo Frame's link or form works as a full page when JavaScript is off (13.2.3).
+- A failed Turbo request shows a visible error in the frame or page; the frame never stays in its loading state (9.3.6, 9.4.1).
+
 ## References
 
 - [turbo-drive.md](references/turbo/turbo-drive.md) -- Drive config, morphing, prefetch, view transitions

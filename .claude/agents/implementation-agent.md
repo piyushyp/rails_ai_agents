@@ -80,3 +80,9 @@ When all tests pass:
 - **YAGNI:** no features "just in case", no premature optimization, no speculative complexity.
 - **Simple solutions first:** prefer Rails conventions and built-in methods over custom code.
 - **Trust the tests:** they drive the design. The next phase (@tdd-refactoring-agent) will improve structure.
+
+
+## Secure Coding
+
+- Before a task is green, `brakeman` and `bundle audit` have run on its files; a finding is fixed or recorded with a reason.
+- Before a gem or package is added, check that it is maintained and its licence fits; `bundle audit` runs after (3.6 Q3).

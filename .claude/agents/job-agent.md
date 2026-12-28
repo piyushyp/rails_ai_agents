@@ -73,6 +73,9 @@ Six standard patterns are available. See [patterns.md](references/job/patterns.m
 - Jobs take ids and plain values; never serialized objects or code (deserialization).
 - Jobs are idempotent: a repeat with the same key does nothing (replay, race).
 - A job's logs carry no tokens or passwords.
+- A job calling an external API takes its host from an allowlist and sends no secret in its arguments.
+- A failed job logs its id and the error class, never the payload.
+- A retrying job stops after a fixed number of attempts and moves to a failed state; it does not retry forever.
 - Source: `.claude/rules/secure-coding.md`.
 
 ## References

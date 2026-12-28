@@ -92,6 +92,9 @@ Key patterns:
 
 - Passwords and tokens are stored as digests (`has_secure_password`, `generates_token_for`), never plain text.
 - No MD5, SHA1 or other weak hash; no `rand` for tokens (`SecureRandom`).
+- A sensitive attribute (PII, token) uses `encrypts` or a digest, and its classification is named in a model comment.
+- Secrets come from `Rails.application.credentials` or the environment, never a constant in the model.
+- Sensitive attributes are listed in `config.filter_parameters` so logs and `inspect` hide them.
 - Source: `.claude/rules/secure-coding.md`.
 
 ## References

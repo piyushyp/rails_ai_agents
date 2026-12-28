@@ -83,6 +83,8 @@ See [patterns.md](references/query/patterns.md) for the ApplicationQuery base cl
 - Bind every value; no string built with `+`, `#{}` or `format`.
 - Sort columns and filter names come from an allowlist.
 - A value stored safely is still bound when a later query reads it (second-order SQL injection).
+- Queries are scoped to the current account or tenant. Never `find(params[:id])` on a table that holds other users' data.
+- A param that is a hash or array is refused or cast before it reaches `where`, so a filter cannot carry an operator.
 - Source: `.claude/rules/secure-coding.md`, `queries.md`.
 
 ## References

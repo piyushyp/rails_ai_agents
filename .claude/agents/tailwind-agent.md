@@ -86,6 +86,10 @@ Always start with mobile styles, then layer breakpoints for larger screens:
 - Use Lookbook previews with varied data scenarios
 - Run `bundle exec rspec spec/components/` to confirm component behavior
 
+## Front-end Checks
+
+- Motion has `motion-safe:` and `motion-reduce:` variants; no animation without a reduce variant (8.4).
+
 ## References
 
 - [component-patterns.md](references/tailwind/component-patterns.md) -- Complete implementations of buttons, forms, cards, alerts, badges, loading states, Turbo integration, and real-world examples

@@ -66,7 +66,15 @@ Controllers use `#save` / re-render; views use `form_with model: @form`. See [te
 
 - A form object validates the shape of every field; the client check is a convenience, with a server spec for each rule.
 - A field the client must not set is not in the permitted list (mass assignment).
+- Every value shown back (validation messages, echoed input) is escaped for its context; no `html_safe` on user input.
+- A failed form shows field messages only; no exception text reaches the page.
 - Source: `.claude/rules/secure-coding.md`.
+
+## Front-end Checks
+
+- The submit button is disabled while its request runs, and a second submit is ignored (6.5.1, 6.5.2).
+- The first invalid field gets focus. Each invalid field has `aria-invalid` and `aria-describedby` pointing to its message; the summary has `role="alert"` (6.4.7, 6.6.2, 6.6.5).
+- Sensitive fields set `autocomplete` (`new-password`, `one-time-code`) (6.3.6).
 
 ## References
 - [form-patterns.md](references/form/form-patterns.md) -- ApplicationForm base class and 4 patterns

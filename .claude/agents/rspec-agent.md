@@ -77,6 +77,14 @@ See [test-examples.md](references/rspec/test-examples.md) for complete examples 
 ## Secure Coding
 
 - Secure-code cases in RED, each its own example: a value is bound, not interpolated; an archive entry outside the target is refused; a secret does not reach the log; a disabled TLS check is refused.
+- Test data is generated (FactoryBot, Faker). No copy of production data in fixtures or seeds.
+- API examples: no token gets 401; another user's id gets 404 or 403; the response shows no field the caller may not read.
+- A rate-limit example: requests over the limit get 429.
+- Injection examples: operator-shaped and quoted payloads in each filter parameter get 400 or 422, never 500.
+- A stored string with a script tag is shown escaped in the response.
+- A webhook with a bad signature gets 401 and runs no job.
+- A business-limit spec (price, quantity, coupon, stock) sends a repeat use and two requests at once (2.2).
+- A replayed request (same payload sent twice) has one effect, and a coupon, refund or gift applied twice is refused (4.2 Q3, 4.3 Q2).
 - Source: `.claude/rules/secure-coding.md`.
 
 ## References

@@ -67,6 +67,7 @@ config.action_mailer.default_url_options = { host: "test.host" }
 - URLs in mail come from configuration (`default_url_options`), never from the request host (host header injection).
 - A token in a link is single-use and expires; it is not reused after its action.
 - No secret or password in the message body or the log.
+- Content from users is escaped by the ERB templates; no raw HTML from input in a mail body.
 - Source: `.claude/rules/secure-coding.md`, `web-security.md`.
 
 ## References
