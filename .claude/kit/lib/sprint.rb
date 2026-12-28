@@ -1,16 +1,21 @@
 # frozen_string_literal: true
 
+require_relative "api_contracts"
+require_relative "data_model"
+
 module Kit
   # Reads a sprint plan, the user stories it lists and the use cases they realise, and checks that the plan can be built.
   # The order of the plan is the build order. Links are checked, never used to reorder.
   # File layouts: .claude/orchestrator/intake.md
   class Sprint
-    Story = Struct.new(:id, :order, :title, :status, :points, :needs, :use_cases, :file, keyword_init: true)
+    Story = Struct.new(:id, :order, :title, :status, :points, :needs, :use_cases, :operations, :entities, :file, keyword_init: true)
 
     STORY_ID = /US-\d+/
     USE_CASE_ID = /UC-\d+/
     PLAN_ITEM = /\A\s*(?:\d+[.)]|[-*])\s+(?:\[[ xX]\]\s+)?(US-\d+)\b/
     TABLE_ROW = /\A\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*\z/
+    GATE = /^##\s+(?:\d+\.\s+)?Approval Gate\s*$(.*?)(?=^\#{1,2}\s|\z)/m
+    GATE_STATUS = /^-?\s*Status:\s*(\w+)/
     STORIES_DIR = "requirements/user-stories"
     USE_CASES_DIR = "requirements/use-cases"
 
@@ -23,6 +28,8 @@ module Kit
       @found = {}
       ids = read_plan(source)
       @stories = ids.uniq.each_with_index.map { |id, index| load_story(id, index + 1) }
+      @contracts = ApiContracts.new(root: @root, dir: @api_dir)
+      @model = DataModel.new(root: @root, dir: @data_dir)
       check(ids)
     end
 
@@ -44,6 +51,10 @@ module Kit
       @title = text[/^#\s+(.+)$/, 1]&.strip || File.basename(@plan, ".*")
       @stories_dir = text[/^Stories:\s*(\S+)/i, 1] || STORIES_DIR
       @use_cases_dir = text[/^Use cases:\s*(\S+)/i, 1] || USE_CASES_DIR
+      @api_dir = text[/^API:\s*(\S+)/i, 1] || ApiContracts::DIR
+      @data_dir = text[/^Data:\s*(\S+)/i, 1] || DataModel::DIR
+      gate = text[GATE, 1]
+      @gate = gate && (gate[GATE_STATUS, 1] || "unreadable")
       text.lines.filter_map { |line| line[PLAN_ITEM, 1] }
     end
 
@@ -51,12 +62,14 @@ module Kit
       @title = "Stories #{ids.join(', ')}"
       @stories_dir = STORIES_DIR
       @use_cases_dir = USE_CASES_DIR
+      @api_dir = ApiContracts::DIR
+      @data_dir = DataModel::DIR
       ids
     end
 
     def load_story(id, order)
       files = story_files(id)
-      return Story.new(id: id, order: order, title: "", status: "", points: "", needs: [], use_cases: []) if files.length != 1
+      return Story.new(id: id, order: order, title: "", status: "", points: "", needs: [], use_cases: [], operations: [], entities: []) if files.length != 1
 
       text = File.read(File.join(@root, files.first))
       fields = text.lines.filter_map { |line| line.match(TABLE_ROW)&.captures }.to_h { |name, value| [name.downcase, value] }
@@ -64,7 +77,7 @@ module Kit
                 title: text[/^#\s+#{id}:?\s*(.+)$/, 1].to_s.strip,
                 status: fields["status"].to_s, points: fields["story points"].to_s,
                 needs: fields["dependencies"].to_s.scan(STORY_ID).uniq - [id],
-                use_cases: fields["use cases"].to_s.scan(USE_CASE_ID).uniq)
+                use_cases: fields["use cases"].to_s.scan(USE_CASE_ID).uniq, operations: operations_in(text), entities: entities_in(text))
     end
 
     def story_files(id)
@@ -83,21 +96,79 @@ module Kit
 
     def check(ids)
       problem("-", "the sprint plan lists no stories") if ids.empty?
+      problem("-", "the sprint plan is not approved: its Approval Gate is #{@gate}") if @gate && @gate != "APPROVED"
       ids.tally.each { |id, count| problem(id, "is listed #{count} times in the sprint plan") if count > 1 }
       @stories.each do |story|
         next missing_file(story) unless story.file
 
+        check_pin(story) unless done?(story)
         story.needs.each { |need| check_need(story, need) }
+        story.operations.each { |id| check_operation(story, id) }
+        story.entities.each { |name| check_entity(story, name) }
         story.use_cases.each do |id|
           problem(story.id, "realises #{id}, which has no use case under #{@use_cases_dir}") unless use_cases.key?(id)
         end
       end
+      @contracts.problems.each { |file, text| problem(file, text) }
+      @model.problems.each { |file, text| problem(file, text) }
+      check_unclaimed
       circles.each { |circle| problem(circle.first, "circle of stories that need each other: #{circle.join(' -> ')}") }
+    end
+
+    # The API operations a story names, in its "API Operations" field: "None" or a list of operationIds.
+    def operations_in(text)
+      fields = text.lines.filter_map { |line| line.match(TABLE_ROW)&.captures }.to_h { |name, value| [name.downcase, value] }
+      value = fields["api operations"].to_s.delete("`")
+      return [] if value.strip.empty? || value.strip.casecmp?("none")
+
+      value.split(/[\s,]+/).reject(&:empty?)
+    end
+
+    def claimed_operations
+      return [] unless File.directory?(File.join(@root, @stories_dir))
+
+      Dir.glob("**/*.md", base: File.join(@root, @stories_dir)).flat_map { |path| operations_in(File.read(File.join(@root, @stories_dir, path))) }
+    end
+
+    # The tables or collections a story names in its "Data Entities" field: "None" or a list of names.
+    def entities_in(text)
+      fields = text.lines.filter_map { |line| line.match(TABLE_ROW)&.captures }.to_h { |name, value| [name.downcase, value] }
+      value = fields["data entities"].to_s.delete("`")
+      return [] if value.strip.empty? || value.strip.casecmp?("none")
+
+      value.split(/[\s,]+/).reject(&:empty?)
+    end
+
+    # An entity a story names must be in the data model.
+    def check_entity(story, name)
+      problem(story.id, "uses data entity #{name}, which is not in #{@data_dir}") unless @model.find(name)
+    end
+
+    # An operation a story uses must be in the contracts.
+    def check_operation(story, id)
+      problem(story.id, "uses API operation #{id}, which is not in #{@api_dir}") unless @contracts.find(id)
+    end
+
+    # Every contract operation must be used by some story, so nothing is specified for nothing.
+    def check_unclaimed
+      claimed = claimed_operations
+      @contracts.operations.each do |operation|
+        problem(operation.id, "is in #{operation.file} but no story uses it") unless claimed.include?(operation.id)
+      end
     end
 
     def missing_file(story)
       count = story_files(story.id).length
       problem(story.id, count.zero? ? "has no story file under #{@stories_dir}" : "has #{count} story files: #{story_files(story.id).join(' ')}")
+    end
+
+    # A manifest beside the story says whether its sources are fixed. A plan with an Approval Gate promises one per story.
+    def check_pin(story)
+      manifest = File.join(@root, story.file.sub(/\.md\z/, ".manifest.yaml"))
+      return (problem(story.id, "is not pinned: it has no manifest beside it") if @gate) unless File.exist?(manifest)
+
+      state = File.read(manifest)[/^state:\s*["']?(\w+)/, 1] || "unreadable"
+      problem(story.id, "is not pinned: its manifest says #{state}") unless state == "pinned"
     end
 
     def check_need(story, need)

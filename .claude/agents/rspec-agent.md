@@ -48,6 +48,10 @@ spec/
 - `context`: conditions ("when user is admin", "with invalid params")
 - `it`: expected behavior ("creates a new record", "returns 404")
 
+### API Abuse Cases (RED)
+
+For every API operation a story names, the RED spec includes the cases in `.claude/rules/api-security.md`: a second user gets 404 for the first user's object; a write with fields the client must not set leaves them unchanged; a size above the maximum is refused or capped. Each is its own example, written before the code exists.
+
 ### Test Patterns
 
 See [test-examples.md](references/rspec/test-examples.md) for complete examples covering models, services, requests, components, queries, policies, system tests, and anti-patterns.
@@ -69,6 +73,11 @@ See [test-examples.md](references/rspec/test-examples.md) for complete examples 
 - Write or update tests following the patterns above, then run `bundle exec rspec [file]`
 - Fix any failures, then lint with `bundle exec rubocop -a spec/`
 - Run the full suite with `bundle exec rspec` to confirm nothing is broken
+
+## Secure Coding
+
+- Secure-code cases in RED, each its own example: a value is bound, not interpolated; an archive entry outside the target is refused; a secret does not reach the log; a disabled TLS check is refused.
+- Source: `.claude/rules/secure-coding.md`.
 
 ## References
 

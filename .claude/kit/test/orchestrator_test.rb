@@ -50,7 +50,7 @@ class OrchestratorTest < Minitest::Test
     path
   end
 
-  def story(id, needs: "None", use_cases: "UC-01", status: "Ready")
+  def story(id, needs: "None", use_cases: "UC-01", status: "Ready", api: "None", data: "None")
     write("requirements/user-stories/#{id}-some-title.md", <<~TEXT)
       # #{id}: Title of #{id}
 
@@ -61,6 +61,8 @@ class OrchestratorTest < Minitest::Test
       | Status | #{status} |
       | Dependencies | #{needs} |
       | Use Cases | #{use_cases} |
+      | API Operations | #{api} |
+      | Data Entities | #{data} |
     TEXT
   end
 
@@ -155,6 +157,51 @@ class OrchestratorTest < Minitest::Test
     assert_equal 0, code
     assert_includes out, "sprint: Stories US-001"
     assert_includes out, "plan: sound, 1 story in build order"
+  end
+
+  def gated_plan(status, *ids)
+    path = plan(*ids)
+    File.write(File.join(@dir, path), "\n## Approval Gate\n- Status: #{status}\n- Date: 2027-05-03\n\n## Feedback\n- FB-1 — Status: open\n", mode: "a")
+    path
+  end
+
+  def manifest(id, state)
+    write("requirements/user-stories/#{id}-some-title.manifest.yaml", "story: #{id}\nstate: #{state}\n")
+  end
+
+  def test_stories_refuses_a_plan_whose_gate_is_not_approved
+    story("US-001")
+    manifest("US-001", "pinned")
+    out, code = kit("stories", gated_plan("IN_REVIEW", "US-001"))
+    assert_equal 1, code
+    assert_includes out, "the sprint plan is not approved: its Approval Gate is IN_REVIEW"
+    assert_equal 1, kit("run", "start", "sprint.md").last
+    refute File.exist?(File.join(@dir, ".specify/orchestrator/run.json"))
+
+    assert_equal 0, kit("stories", gated_plan("APPROVED", "US-001")).last
+  end
+
+  def test_stories_with_a_gate_needs_a_pinned_manifest_for_every_story_not_done
+    story("US-001", status: "Done")
+    story("US-002")
+    story("US-003")
+    manifest("US-002", "stale")
+    out, code = kit("stories", gated_plan("APPROVED", "US-001", "US-002", "US-003"))
+    assert_equal 1, code
+    assert_includes out, "US-002,\"is not pinned: its manifest says stale\""
+    assert_includes out, "US-003,\"is not pinned: it has no manifest beside it\""
+    refute_includes out, "US-001,\"is not pinned"
+  end
+
+  def test_stories_without_a_gate_checks_only_the_manifests_that_exist
+    story("US-001")
+    story("US-002")
+    assert_equal 0, kit("stories", plan("US-001", "US-002")).last
+
+    manifest("US-001", "draft")
+    out, code = kit("stories", "US-001")
+    assert_equal 1, code
+    assert_includes out, "its manifest says draft"
   end
 
   def test_stories_usage_and_missing_plan
@@ -420,6 +467,413 @@ class OrchestratorTest < Minitest::Test
     assert_includes out, "  2,US-002,waiting,0/0,US-001,waits for a story that is set aside"
     assert_equal 2, kit("run", "story", "US-001", "finished").last
     assert_equal 1, kit("run", "story", "US-009", "done").last
+  end
+
+  # --- API contracts: OpenAPI 3.1 in requirements/api ---
+
+  API_CONTRACT = <<~YAML
+    openapi: 3.1.0
+    security:
+      - bearerAuth: []
+    info:
+      title: Orders
+      version: 1.0.0
+    paths:
+      /orders/{id}/archive:
+        post:
+          operationId: archiveOrder
+          x-owner: order.customer_id
+          summary: Archive a paid order
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: integer
+          responses:
+            "200":
+              $ref: "#/components/responses/Order"
+    components:
+      responses:
+        Order:
+          description: The archived order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+      schemas:
+        Order:
+          type: object
+          required: [id, archived_at]
+          properties:
+            id: { type: integer }
+            archived_at: { type: string, format: date-time }
+  YAML
+
+  def sprint_with_contract(api:)
+    write("requirements/api/orders.yaml", API_CONTRACT)
+    story("US-001", api: api)
+    plan("US-001")
+  end
+
+  def test_stories_passes_when_every_story_operation_is_in_a_contract_and_used
+    sprint_with_contract(api: "archiveOrder")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 0, code, out
+  end
+
+  def test_stories_names_an_operation_no_contract_defines
+    sprint_with_contract(api: "cancelOrder")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 1, code
+    assert_includes out, "uses API operation cancelOrder, which is not in requirements/api"
+  end
+
+  def test_stories_names_a_contract_operation_no_story_uses
+    sprint_with_contract(api: "None")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 1, code
+    assert_includes out, "is in requirements/api/orders.yaml but no story uses it"
+  end
+
+  def test_stories_names_what_is_wrong_in_a_contract
+    write("requirements/api/orders.yaml", API_CONTRACT.sub("openapi: 3.1.0", "openapi: 3.0.3").sub(/^\s+operationId: archiveOrder\n/, ""))
+    story("US-001")
+    plan("US-001")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 1, code
+    assert_includes out, "openapi must be 3.1.x or 3.2.x, or swagger 2.0, found 3.0.3"
+    assert_includes out, "POST /orders/{id}/archive has no operationId"
+  end
+
+  def test_the_contract_command_shows_one_operation_with_its_refs_resolved
+    write("requirements/api/orders.yaml", API_CONTRACT)
+    out, code = kit("contract", "archiveOrder")
+    assert_equal 0, code
+    assert_includes out, "method: POST"
+    assert_includes out, "path: /orders/{id}/archive"
+    assert_includes out, "archived_at:"
+    refute_includes out, "$ref"
+  end
+
+  def test_the_contract_command_lists_operations_and_refuses_an_unknown_one
+    write("requirements/api/orders.yaml", API_CONTRACT)
+    out, code = kit("contract")
+    assert_equal 0, code
+    assert_includes out, "operations[1]"
+    out, code = kit("contract", "nope")
+    assert_equal 1, code
+    assert_includes out, "error: no operation nope in requirements/api"
+  end
+
+  def test_the_sprint_plan_can_point_at_another_api_folder
+    write("contracts/api/orders.yaml", API_CONTRACT)
+    write("requirements/use-cases/UC-01-archive.md", "# UC-01: Archive\n")
+    story("US-001", api: "archiveOrder")
+    write("sprint.md", "# Sprint 12\n\nAPI: contracts/api\n\n1. US-001\n")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 0, code, out
+  end
+
+  # --- data model: SQL and document schemas in requirements/data-model ---
+
+  ORDERS_SQL = <<~SQL
+    CREATE TABLE IF NOT EXISTS orders (
+      id bigserial PRIMARY KEY,
+      archived_at timestamptz
+    );
+  SQL
+
+  def sprint_with_data(data:)
+    write("requirements/data-model/orders.sql", ORDERS_SQL)
+    story("US-001", data: data)
+    plan("US-001")
+  end
+
+  def test_stories_pass_when_their_data_entities_exist_in_sql_or_a_document_schema
+    sprint_with_data(data: "orders")
+    write("requirements/data-model/audit_events.schema.json", JSON.generate("title" => "audit_events", "type" => "object"))
+    out, code = kit("stories", "sprint.md")
+    assert_equal 0, code, out
+  end
+
+  def test_stories_name_a_data_entity_the_model_does_not_define
+    sprint_with_data(data: "ghosts")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 1, code
+    assert_includes out, "uses data entity ghosts, which is not in requirements/data-model"
+  end
+
+  def test_the_data_model_names_a_document_without_a_title_and_a_duplicate_table
+    write("requirements/data-model/a.schema.json", JSON.generate("type" => "object"))
+    write("requirements/data-model/orders.sql", ORDERS_SQL)
+    write("requirements/data-model/again.sql", ORDERS_SQL)
+    out, code = kit("model")
+    assert_equal 1, code
+    assert_includes out, "has no title: the title names the collection"
+    assert_includes out, "orders is defined twice"
+  end
+
+  def test_the_model_command_shows_one_entity_and_lists_them
+    write("requirements/data-model/orders.sql", ORDERS_SQL)
+    write("requirements/data-model/audit_events.schema.json", JSON.generate("title" => "audit_events", "type" => "object"))
+    out, code = kit("model")
+    assert_equal 0, code
+    assert_includes out, "entities[2]"
+    out, code = kit("model", "orders")
+    assert_equal 0, code
+    assert_includes out, "kind: table"
+    assert_includes out, "archived_at timestamptz"
+    assert_equal 1, kit("model", "ghosts").last
+  end
+
+  # --- design forms: tech specs, PlantUML entity diagrams, Swagger 2.0 ---
+
+  def test_a_markdown_tech_spec_with_an_openapi_block_is_a_contract
+    write("requirements/api/orders.md", "# Orders tech spec\n\nThe archive endpoint.\n\n```yaml\n" + API_CONTRACT + "```\n")
+    story("US-001", api: "archiveOrder")
+    plan("US-001")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 0, code, out
+  end
+
+  def test_a_swagger_2_file_is_read_as_a_contract
+    write("requirements/api/old.yaml", "swagger: \"2.0\"\nsecurity: []\ninfo:\n  title: Old\n  version: 1\npaths:\n  /x:\n    get:\n      operationId: oldThing\n      responses:\n        200:\n          description: ok\n")
+    out, code = kit("contract")
+    assert_equal 0, code
+    assert_includes out, "oldThing"
+  end
+
+  def test_a_plantuml_entity_diagram_defines_data_entities
+    write("requirements/data-model/orders.puml", "@startuml\nentity \"Orders\" as orders {\n  * id : bigint\n  archived_at : timestamptz\n}\n@enduml\n")
+    story("US-001", data: "orders")
+    plan("US-001")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 0, code, out
+    out, = kit("model", "orders")
+    assert_includes out, "kind: entity"
+  end
+
+  def test_a_markdown_design_with_a_sql_block_defines_tables
+    write("requirements/data-model/design.md", "# Design\n\n```sql\nCREATE TABLE IF NOT EXISTS invoices (\n  id bigserial PRIMARY KEY\n);\n```\n")
+    story("US-001", data: "invoices")
+    plan("US-001")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 0, code, out
+  end
+
+  # --- requirements output: OpenAPI 3.2, cross-file refs, data dictionary tables ---
+
+  SHARED_SPEC = <<~YAML
+    openapi: 3.2.0
+    info:
+      title: Shared
+      version: 1.0.0
+    components:
+      schemas:
+        Order:
+          type: object
+          required: [id, archived_at]
+          properties:
+            id: { type: integer }
+            archived_at: { type: string, format: date-time }
+  YAML
+
+  SPLIT_CONTRACT = <<~YAML
+    openapi: 3.2.0
+    security:
+      - bearerAuth: []
+    info:
+      title: Orders
+      version: 1.0.0
+    paths:
+      /orders/{id}/archive:
+        post:
+          operationId: archiveOrder
+          x-owner: order.customer_id
+          responses:
+            "200":
+              description: The archived order
+              content:
+                application/json:
+                  schema:
+                    $ref: "_shared.openapi.yaml#/components/schemas/Order"
+  YAML
+
+  def test_openapi_3_2_is_accepted
+    write("requirements/api/orders.yaml", API_CONTRACT.sub("openapi: 3.1.0", "openapi: 3.2.0"))
+    story("US-001", api: "archiveOrder")
+    plan("US-001")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 0, code, out
+  end
+
+  def test_a_ref_into_a_shared_file_of_the_folder_is_resolved
+    write("requirements/api/_shared.openapi.yaml", SHARED_SPEC)
+    write("requirements/api/orders.yaml", SPLIT_CONTRACT)
+    out, code = kit("contract", "archiveOrder")
+    assert_equal 0, code, out
+    assert_includes out, "archived_at:"
+    refute_includes out, "$ref"
+  end
+
+  def test_a_data_dictionary_table_defines_its_entities_and_not_the_relationship_table
+    write("requirements/data-model/data-dictionary.md", "# Data dictionary\n\n| Entity | Attribute | Type |\n| --- | --- | --- |\n| Order | id | bigint |\n| Order | archived_at | timestamp |\n| Customer | name | string |\n\n| Entity A | Relationship | Entity B |\n| --- | --- | --- |\n| Order | belongs to | Customer |\n")
+    story("US-001", data: "Order")
+    plan("US-001")
+    out, code = kit("stories", "sprint.md")
+    assert_equal 0, code, out
+    out, = kit("model")
+    assert_includes out, "entities[2]"
+    out, = kit("model", "Customer")
+    assert_includes out, "kind: entity"
+  end
+
+  # --- security decisions every contract operation must state ---
+
+  def test_an_operation_missing_its_security_bounds_schema_or_owner_is_named
+    write("requirements/api/bare.yaml", <<~YAML)
+      openapi: 3.1.0
+      info:
+        title: Bare
+        version: 1.0.0
+      paths:
+        /orders/{id}/archive:
+          post:
+            operationId: archiveOrder
+            parameters:
+              - name: per_page
+                in: query
+                schema:
+                  type: integer
+            responses:
+              "200":
+                description: ok
+                content:
+                  application/json: {}
+    YAML
+    out, code = kit("contract")
+    assert_equal 1, code
+    assert_includes out, "POST /orders/{id}/archive declares no security"
+    assert_includes out, "parameter per_page has no maximum"
+    assert_includes out, "200 response application/json has no schema"
+    assert_includes out, "has a path parameter and no owner"
+  end
+
+  # --- security: the static scan and the brakeman step of check ---
+
+  def test_the_security_scan_reports_risky_sinks_and_decides_nothing
+    write("app/controllers/reports_controller.rb", "class ReportsController\n  def show\n    redirect_to params[:next]\n    Net::HTTP.get(URI(params[:url]))\n    YAML.load(params[:data])\n  end\nend\n")
+    out, code = kit("security")
+    assert_equal 0, code
+    assert_includes out, "security: 3 findings in 1 file"
+    assert_includes out, "redirect to a value from the request"
+    assert_includes out, "outbound HTTP call"
+    assert_includes out, "unsafe deserialization"
+  end
+
+  def test_the_security_scan_reports_web_sinks_in_views_and_javascript
+    write("app/views/pages/show.html.erb", "<a href=\"/x\" target=\"_blank\">x</a>\n<%== @note %>\n")
+    write("app/javascript/controllers/hello_controller.js", "el.innerHTML = params.text;\nlocalStorage.setItem('token', t);\n")
+    write("app/models/order.rb", "scope :search, ->(q) { where(\"name = '\#{q}'\") }\n")
+    out, code = kit("security", "app")
+    assert_equal 0, code
+    assert_includes out, "link opens a new tab"
+    assert_includes out, "DOM XSS: set textContent"
+    assert_includes out, "browser storage written"
+    assert_includes out, "query built from a string or from input"
+  end
+
+  def test_the_security_scan_reports_csrf_jwt_storage_and_host_sinks
+    write("app/controllers/api_controller.rb", "class ApiController\n  skip_forgery_protection\n  payload = JWT.decode(token, key).first\n  Document.attach(public: true)\n  url = request.host + '/x'\n  render params[:page]\nend\n")
+    out, code = kit("security", "app")
+    assert_equal 0, code
+    assert_includes out, "forgery protection skipped"
+    assert_includes out, "JWT decoded without an algorithm list"
+    assert_includes out, "file or bucket made public"
+    assert_includes out, "host taken from the request"
+    assert_includes out, "template chosen from the request"
+  end
+
+  def test_the_application_checks_flag_missing_production_settings
+    write("config/application.rb", "module App; end\n")
+    write("config/environments/production.rb", "Rails.application.configure do\n  config.enable_reloading = false\nend\n")
+    out, code = kit("security")
+    assert_equal 0, code
+    assert_includes out, "force_ssl not set"
+    assert_includes out, "config.hosts not set"
+    assert_includes out, "no content security policy file"
+  end
+
+  def test_gem_conditional_sinks_apply_only_when_the_gem_is_in_the_gemfile
+    write("app/models/directory.rb", "ldap = Net::LDAP.new\nldap.search(filter: \"(uid=\#{params[:u]})\")\n")
+    out, _ = kit("security", "app")
+    refute_includes out, "LDAP filter built from a string"
+    write("Gemfile", "gem \"net-ldap\"\n")
+    out, _ = kit("security", "app")
+    assert_includes out, "LDAP filter built from a string"
+  end
+
+  def test_the_security_scan_reports_the_secure_code_review_categories
+    write("app/services/import_service.rb", [
+      "data = YAML.unsafe_load(params[:body])",
+      "ctx.verify_mode = OpenSSL::SSL::VERIFY_NONE",
+      "Zip::File.open(path) { |zip| zip.each { |e| e.extract } }",
+      "Rails.logger.info \"login token \#{token}\"",
+      "AWS_KEY = \"AKIAIOSFODNN7EXAMPLE\"",
+      "@order = Order.find(params[:id])"
+    ].join("\n") + "\n")
+    out, code = kit("security", "app")
+    assert_equal 0, code
+    assert_includes out, "deserialization: YAML.safe_load and JSON.parse only"
+    assert_includes out, "TLS certificate check disabled"
+    assert_includes out, "zip slip"
+    assert_includes out, "secret written to the log"
+    assert_includes out, "secret key or token shape in code"
+    assert_includes out, "IDOR: check it belongs to the caller"
+  end
+
+  def test_check_fails_when_brakeman_is_in_the_application_and_gives_no_report
+    write("bin/brakeman", "#!/usr/bin/env ruby\n")
+    out, code = kit("check")
+    assert_equal 1, code
+    assert_includes out, "error: brakeman did not produce a report"
+  end
+
+  # --- run: guidance, the vendor stage map ---
+
+  def test_guidance_names_the_vendor_files_of_a_task_at_its_stage
+    started_run
+    out, code = kit("run", "guidance", "US-001", "T005", "--stage", "implement")
+    assert_equal 0, code
+    assert_includes out, "guidance[2]{stage,file,state}:"
+    assert_includes out, "  implement,.claude/skills/vendor--design-doctrine/SKILL.md,missing; run sync"
+    assert_includes out, "  implement,.claude/skills/vendor--design-screen/SKILL.md,missing; run sync"
+    out, = kit("run", "guidance", "US-001", "T004", "--stage", "implement")
+    assert_includes out, "guidance: 0 vendor files for US-001 at implement"
+  end
+
+  def test_guidance_for_the_review_stage_and_the_plan_of_a_story
+    started_run
+    out, = kit("run", "guidance", "US-001", "T004", "--stage", "review")
+    assert_includes out, "  review,.claude/vendors/rails_best_practices/README.md,missing; run sync"
+    out, = kit("run", "guidance", "US-001", "--stage", "plan")
+    assert_includes out, "  plan,.claude/vendors/rails_best_practices/README.md,missing; run sync"
+  end
+
+  def test_guidance_says_read_once_the_file_is_there_and_refuses_bad_input
+    started_run
+    write(".claude/vendors/rails_best_practices/README.md", "# rbp\n")
+    out, = kit("run", "guidance", "US-001", "T004", "--stage", "review")
+    assert_includes out, "  review,.claude/vendors/rails_best_practices/README.md,read"
+    assert_equal 2, kit("run", "guidance", "US-001", "T004").last
+    assert_equal 1, kit("run", "guidance", "US-009", "--stage", "plan").last
+    assert_equal 1, kit("run", "guidance", "US-001", "T099", "--stage", "plan").last
+  end
+
+  def test_the_stage_map_has_the_three_stages_and_the_agent_table_is_unchanged
+    assert_equal %w[plan implement review], Kit::Routing.rows("Vendor stage map").map(&:first).uniq
+    assert_equal "model-agent", Kit::Routing.rows("Table").find { |target, _| target == "app/models/**/*" }.last
   end
 
   # --- run: status of one story, report ---

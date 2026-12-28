@@ -5,6 +5,9 @@ require_relative "output"
 require_relative "specs"
 require_relative "routes"
 require_relative "stories"
+require_relative "contract"
+require_relative "model"
+require_relative "security"
 require_relative "practices"
 require_relative "check"
 require_relative "run"
@@ -24,6 +27,9 @@ module Kit
       "practices" => [Practices, "rails_best_practices warnings as location and practice"],
       "check" => [Check, "Specs, RuboCop and rails_best_practices in one answer: the gate between two steps"],
       "stories" => [Stories, "Check a sprint plan; print its stories in build order"],
+      "contract" => [Contract, "Show one API operation from requirements/api for a handoff, or list them"],
+      "model" => [Model, "Show one table or collection from requirements/data-model, or list them"],
+      "security" => [Security, "Static scan of the code for sinks behind the OWASP API risks: where, what, the risk to read"],
       "run" => [Run, "State of a sprint run; a task moves on only when its gate passes"]
     }.freeze
 

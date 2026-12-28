@@ -30,12 +30,18 @@ Must not change: <RED: application code. GREEN: spec files. CLEAN and REFACTOR: 
 <RED: the spec file to write; it must fail for the missing behaviour, not for a typo>
 <GREEN: the spec paths that must pass>
 
+## Contract
+<RED or GREEN of a task that touches a controller, a route or a request spec: the output of `kit contract <operationId>` for each operation the story names; leave the section out otherwise>
+
+## Data model
+<RED or GREEN of a task that touches a migration or a model: the output of `kit model <name>` for each entity the story names; leave the section out otherwise>
+
 ## Already built
 <files created or changed by earlier tasks of this story>
 
 ## Guidance
 <lessons from .specify/memory/lessons-learned.md tagged [phase:implement] or [phase:all]>
-<the vendor file to read for this stage, when the apply table of .claude/vendors.yaml names one>
+<the paths that `kit run guidance <id> <task> --stage ...` printed, one per line; leave the line out when it printed none>
 
 ## Earlier attempt
 <second attempt only: the gate output of the first attempt, as printed>

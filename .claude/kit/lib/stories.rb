@@ -11,7 +11,8 @@ module Kit
       usage: #{BIN} stories <sprint plan file | US-id ...>
         sprint plan file  Markdown file: a title, then the story ids in build order
         US-id ...         build these stories in this order, without a plan file
-      checks: every story and use case exists, no story is placed before one it needs, no circle of stories
+      checks: every story and use case exists, no story is placed before one it needs, no circle of stories;
+              when the plan has an Approval Gate it is APPROVED; when a story has a manifest it is pinned
       output: order, id, title, status, points, needs (stories), use_cases
       exit: 0 the plan is sound, 1 it has problems, 2 usage error
       examples:

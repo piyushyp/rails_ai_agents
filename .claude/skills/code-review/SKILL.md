@@ -35,7 +35,7 @@ Read and evaluate against these focus areas:
 
 1. **SOLID Principles** — SRP violations, hard-coded conditionals, missing DI
 2. **Rails Anti-Patterns** — Fat controllers/models, N+1 queries, callback hell
-3. **Security** — Mass assignment, SQL injection, XSS, missing authorization
+3. **Security** — Mass assignment, SQL injection, XSS, missing authorization; for an API, the risks in `.claude/rules/api-security.md`, checked with `.claude/kit/kit security`
 4. **Performance** — Missing indexes, inefficient queries, caching opportunities
 5. **Code Quality** — Naming, duplication, method complexity, test coverage
 
@@ -93,6 +93,8 @@ authorize @entity
 ```
 
 ## Review Checklist
+
+- **Secure code:** for every input that reaches a sink (query, shell, eval, file path, URL, redirect, HTML, deserializer, log), trace source to sink and name the sanitizer. The method and categories are in `security-audit` ("Secure Code Review Method"); the standard is `.claude/rules/secure-coding.md`.
 
 - [ ] Security: Brakeman clean
 - [ ] Dependencies: Bundler Audit clean

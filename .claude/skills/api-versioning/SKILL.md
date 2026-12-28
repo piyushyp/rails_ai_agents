@@ -327,7 +327,8 @@ def authenticate_api_user!
   token = request.headers['Authorization']&.split(' ')&.last
   return unauthorized unless token
 
-  payload = JWT.decode(token, Rails.application.secret_key_base).first
+  # Pin the algorithm: never let the token choose it (no "none", no HS/RS confusion).
+  payload = JWT.decode(token, Rails.application.secret_key_base, true, algorithms: ["HS256"]).first
   @current_api_user = User.find(payload['user_id'])
 rescue JWT::DecodeError
   unauthorized

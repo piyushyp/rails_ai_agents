@@ -3,6 +3,7 @@
 require "json"
 require "fileutils"
 require "time"
+require_relative "routing"
 
 module Kit
   # The state of one sprint run, kept in .specify/orchestrator/run.json. Format: .claude/orchestrator/contracts.md
@@ -117,17 +118,13 @@ module Kit
     # First matching row of the routing table wins. A row is a path pattern, or `word: text` matched against the task text.
     def agent_for(files, text)
       routes.each do |target, agent|
-        word = target[/\Aword:\s*(.+)\z/, 1]
-        return agent if word ? text.match?(/\b#{Regexp.escape(word)}/i) : files.any? { |file| File.fnmatch?(target, file, File::FNM_PATHNAME | File::FNM_EXTGLOB) }
+        return agent if Routing.matches?(target, files, text)
       end
       FALLBACK_AGENT
     end
 
     def routes
-      @routes ||= File.readlines(ROUTING, chomp: true).filter_map do |line|
-        cells = line.split("|").map { |cell| cell.delete("`").strip }
-        cells[1, 2] if cells.length >= 3 && cells[2].match?(/\A[a-z-]+\z/) && cells[1] != "Task target"
-      end
+      @routes ||= Routing.rows("Table").map { |target, agent| [target, agent] }
     end
   end
 end

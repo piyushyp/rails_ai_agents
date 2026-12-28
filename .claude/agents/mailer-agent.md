@@ -62,6 +62,13 @@ config.action_mailer.delivery_method = :test
 config.action_mailer.default_url_options = { host: "test.host" }
 ```
 
+## Secure Coding
+
+- URLs in mail come from configuration (`default_url_options`), never from the request host (host header injection).
+- A token in a link is single-use and expires; it is not reused after its action.
+- No secret or password in the message body or the log.
+- Source: `.claude/rules/secure-coding.md`, `web-security.md`.
+
 ## References
 
 - [patterns.md](references/mailer/patterns.md) -- Mailer implementation patterns

@@ -2,6 +2,7 @@
 
 require "stringio"
 require_relative "run_state"
+require_relative "guidance"
 
 module Kit
   # Keeps the state of a sprint run and moves a task forward only when its gate passes.
@@ -21,6 +22,8 @@ module Kit
         done <US-id> <task> [path ...]           gate: the check (specs, RuboCop, practices) must pass; the task becomes done
         fail <US-id> <task> [--note text]        count a failed attempt; the second one fails the task and its story
         report [--trace]                         stories and use cases built; --trace adds use case, story, task, files
+      guidance <US-id> [task] --stage plan|implement|review
+                                                 the vendor files to name under Guidance in the handoff; none when none applies
       state file: #{RunState::PATH}
       exit: 0 done, 1 a gate refused or the command could not run, 2 usage error
       examples:
@@ -50,10 +53,10 @@ module Kit
 
     private
 
-    COMMANDS = %w[start status story tasks red green done fail report].freeze
+    COMMANDS = %w[start status story tasks red green done fail report guidance].freeze
     # Flags per command; true when the flag takes a value.
     FLAGS = { "start" => { "--new" => false }, "story" => { "--note" => true, "--feature" => true },
-              "fail" => { "--note" => true }, "report" => { "--trace" => false } }.freeze
+              "fail" => { "--note" => true }, "report" => { "--trace" => false }, "guidance" => { "--stage" => true } }.freeze
 
     def take_flags(args, known)
       args = args.dup
@@ -247,6 +250,36 @@ module Kit
       @state.save
       @out.puts "gate: pass; #{task['id']} is #{status}"
       @out.puts "next: #{next_step}"
+      0
+    end
+
+    # --- guidance ---
+
+    def guidance(args)
+      id, task_id = args
+      story = find_story(id) or return 1
+      stage = @flags["--stage"]
+      unless Guidance::STAGES.include?(stage)
+        return usage_error("--stage plan, implement or review is needed", "#{BIN} run guidance #{id} T004 --stage implement")
+      end
+
+      task = nil
+      if task_id
+        task = @state.task(story, task_id)
+        return refuse("#{id} has no task #{task_id.inspect}; `#{BIN} run status #{id}` lists its tasks") unless task
+      end
+      scope = task && stage != "plan" ? [task] : story["tasks"]
+      descriptions = scope.map { |item| item["description"] }
+      text = stage == "plan" ? [story["title"], *descriptions].join(" ") : descriptions.join(" ")
+      paths = Guidance.new.files_for(stage, files: scope.flat_map { |item| item["files"] }.uniq, text: text)
+      if paths.empty?
+        @out.puts "guidance: 0 vendor files for #{id} at #{stage}"
+        return 0
+      end
+
+      rows = paths.map { |path| [stage, path, File.exist?(File.join(@root, path)) ? "read" : "missing; run sync"] }
+      table("guidance", %w[stage file state], rows)
+      table("help", nil, [["Name each file above under Guidance in the handoff, by path. The agent reads it; do not paste it in"]])
       0
     end
 

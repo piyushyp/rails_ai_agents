@@ -322,7 +322,7 @@ One command in front of everything else. It takes a sprint plan and carries its 
 
 | Stage | What happens | Decided by |
 |---|---|---|
-| Intake | Sprint plan, stories and use cases are read and checked: every id exists, no story before one it needs, no circle | `kit stories` (exit code) |
+| Intake | Sprint plan, stories and use cases are read and checked: every id exists, no story before one it needs, no circle; an Approval Gate in the plan is `APPROVED` and story manifests are pinned, where they exist | `kit stories` (exit code) |
 | Readiness | Each story is checked; one that is not ready is set aside with its questions | `story-readiness` skill |
 | Approval | Build order, flow per story and stories set aside are shown; nothing is written before a yes | you |
 | Build | Per story: `/sdd:specify` → `plan` → `tasks`, then each task goes RED (`rspec-agent`), GREEN (the layer's agent), CLEAN (`lint-agent`); `tdd-refactoring-agent` after each phase | `kit run red`, `green`, `done` (exit codes) |
@@ -344,28 +344,13 @@ One command in front of everything else. It takes a sprint plan and carries its 
 
 Limits: the gateway is a set of instructions that a model follows; the checks, gates and state file are code. It runs in the main session, because a subagent cannot start other agents. `/sdd:implement-subagents` and `implementation-agent` keep their own routing tables for use outside the gateway.
 
-## Vendors (`.claude/vendors.yaml`)
+## Vendors
 
-Third-party repositories the agents use as read-only references. The file lists each repository with its URL and a pinned commit. Nothing from them is copied into the kit.
+Third-party material the kit uses, pinned to a full commit in `.claude/vendors.yaml`. Reference repositories are read by the agents at a stage; skill repositories are linked into `.claude/skills` for the main session. How each vendor is used at each stage, and how the agents receive it, is in [docs/vendors/README.md](docs/vendors/README.md).
 
-```yaml
-vendors:
-  axi:
-    url: https://github.com/kunchenguid/axi.git
-    ref: 15742d1e10b0e04949ea830eeea0d9204d5762c9   # full commit SHA; branches and tags are refused
-    paths: [/LICENSE, /.agents/skills/axi/]         # optional: check out only these paths
-    apply:
-      - stage: review
-        when: the diff touches a script or tool that an agent will run
-        read: .agents/skills/axi/SKILL.md
-```
-
-- **First run:** the SessionStart hook runs `ruby .claude/hooks/vendors.rb sync`, which clones each repository into `.claude/vendors/<name>` at its commit. Later sessions find the clone and only print the table. The folder is git-ignored
-- **Use:** the hook prints an `apply` table (vendor, stage, when, file). `.claude/rules/vendors.md` tells the agents to read that file before matching work at that stage, and that the kit's own rules win on conflict
-- **Unchanged:** the clone is never edited. A clone with local edits is reported as `modified` and the command exits with 1
-- **Update:** change `ref`, then run `ruby .claude/hooks/vendors.rb sync`. `ruby .claude/hooks/vendors.rb` shows the state without changing anything
-- **Add a vendor:** add an entry with `url`, `ref` and `apply`. Read the repository at that commit first: the agents will follow the file you point them to
-- **Remove:** delete the entry and its folder under `.claude/vendors/`. With no entries the hook prints one line
+- **Commands:** `ruby .claude/hooks/vendors.rb` shows the state; `sync` clones and links; `check` changes nothing and exits 1 on anything missing.
+- **Guidance:** `kit run guidance <US-id> [task] --stage plan|implement|review` prints the vendor files a handoff names; the stage map is in `.claude/orchestrator/routing.md`.
+- **Rules:** `.claude/rules/vendors.md`.
 
 | Vendor | What the kit takes from it |
 |---|---|
@@ -404,7 +389,7 @@ Wrappers around everyday commands that give an agent a short, structured answer 
 | `.claude/kit/kit routes [text ...] [--limit N]` | `count: 7 of 143 total`, then verb, path, action, helper for the routes that contain every text. No match prints `routes: 0 of 143 routes match "invoices"` |
 | `.claude/kit/kit practices [path ...] [--limit N]` | `rails_best_practices: 2 warnings in app/models (5 in the whole application)`, then location and practice per warning. Needs the gem in the Gemfile |
 | `.claude/kit/kit check [path ...]` | The `specs` answer, `rubocop: 3 files, 0 offenses` with one row per offense, the `practices` answer, then `check: pass` or `check: fail`. The gate between two steps of a task |
-| `.claude/kit/kit stories <sprint plan \| US-id ...>` | `plan: sound, 3 stories in build order`, then order, id, title, status, points, needs, use cases. Problems (missing story or use case, a story placed before one it needs, a circle) are listed and exit with 1 |
+| `.claude/kit/kit stories <sprint plan \| US-id ...>` | `plan: sound, 3 stories in build order`, then order, id, title, status, points, needs, use cases. Problems (missing story or use case, a story placed before one it needs, a circle, a plan not approved, a story not pinned) are listed and exit with 1 |
 | `.claude/kit/kit run <command>` | State of a sprint run in `.specify/orchestrator/run.json`: `start`, `status`, `story`, `tasks`, the gates `red`, `green`, `done`, `fail`, and `report`. Every answer ends with a `next:` line |
 | `.claude/kit/kit` | What the tool is and its commands; `<command> --help` for flags and examples |
 
@@ -436,6 +421,7 @@ Custom MCP servers that extend Claude Code with external integrations.
 | Document | Purpose |
 |---|---|
 | [Your First SDD Feature](docs/your-first-sdd-feature.md) | Step-by-step onboarding walkthrough for new developers using the SDD kit |
+| [Future scope: brownfield projects](docs/future-scope/brownfield.md) | Planned: how the kit works on existing Rails applications (drift checks, deltas, breaking changes) |
 | [SDD Team Scalability Analysis](docs/sdd-team-scalability-analysis.md) | Risks, gaps, and roadmap for scaling SDD to a 30-developer team |
 | [Rails Development Principles](docs/rails-development-principles.md) | Universal software principles, Rails doctrine, modern Rails 8 architecture, testing, security, and performance |
 | [Prompt Engineering for Claude Code](docs/prompt-engineering-for-claude-code.md) | Writing effective prompts for Claude Code in web development, with Rails-specific patterns |

@@ -82,6 +82,13 @@ Value types: `Boolean`, `Number`, `String`, `Array`, `Object`.
 
 For full implementations, see [controller-patterns.md](references/stimulus/controller-patterns.md). For accessibility (ARIA, focus trapping), Turbo/ViewComponent integration, and anti-patterns, see [accessibility-and-integration.md](references/stimulus/accessibility-and-integration.md).
 
+## Secure Coding
+
+- No `innerHTML`, `insertAdjacentHTML` or `document.write` with input; use `textContent`.
+- No `Object.assign` or deep merge of request data (prototype pollution); merge only allowlisted keys.
+- No token in `localStorage` or `sessionStorage`.
+- Source: `.claude/rules/secure-coding.md`, `web-security.md`.
+
 ## References
 - [controller-patterns.md](references/stimulus/controller-patterns.md) -- Toggle, validation, debounced search, keyboard nav, auto-submit
 - [accessibility-and-integration.md](references/stimulus/accessibility-and-integration.md) -- ARIA, focus trapping, Turbo/ViewComponent integration, anti-patterns

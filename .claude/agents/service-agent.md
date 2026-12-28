@@ -33,6 +33,11 @@ class ApplicationService
 end
 ```
 
+## Outbound Calls and Limits
+
+- A call to another API sets a timeout, checks the response against its contract before use, and does not follow a redirect blindly.
+- A URL that comes from input is checked against an allowlist; a private or loopback address is refused. See `.claude/rules/api-security.md` (API7, API10).
+
 ## Service Structure
 
 ```ruby
@@ -95,6 +100,13 @@ class EntitiesController < ApplicationController
   end
 end
 ```
+
+## Secure Coding
+
+- Validate at entry; allowlist hosts for outbound calls (`api-security.md`, API7).
+- A check and the write it guards run in one transaction, with a lock or a unique index.
+- No `eval`, shell or `constantize` on input. An archive is checked for entry paths and total size before extracting.
+- Source: `.claude/rules/secure-coding.md`.
 
 ## References
 

@@ -63,7 +63,7 @@ When the project has its own story format and it defines a stricter or more exac
 
 1. Read the input **in full** before judging any part of it.
 2. Work S1–S13 in order. Do the traceability mapping (S7) item by item and write the pairs down; never eyeball it.
-3. For each prerequisite, find its build state in the backlog or in `specs/`, then confirm its behaviour in code with Grep when the state is not conclusive.
+3. For each prerequisite, find its build state in the backlog or in `specs/`, then confirm its behaviour in code with Grep when the state is not conclusive. Do not look for the code of a prerequisite the caller names as planned earlier in the same sprint; report it as planned.
 
 ### Step 4: Resolve what the project already decides
 
@@ -84,10 +84,10 @@ Any failure means **Not ready**.
 | S3 | **Narrative** — role, capability and benefit are stated | Each user story has a plain journey and "Why this priority" | As a / I want / So that |
 | S4 | **Completeness** — real content, no template text | User Scenarios, Requirements and Success Criteria are filled | Business value, in scope, out of scope, preconditions, business rules |
 | S5 | **Both paths** — success **and** failure | Acceptance scenarios or Edge Cases name at least one refusal or failure per story that can fail | At least one positive and one negative scenario |
-| S6 | **Runnable** — each scenario names context, action and result with concrete data | Given / When / Then, no `[brackets]` | Gherkin, no `<placeholders>` |
+| S6 | **Runnable** — each scenario names context, action and result with concrete data | Given / When / Then, no `[brackets]` | Gherkin, no `<placeholders>`. A `<name>` in a `Scenario Outline` is concrete when its `Examples` table has a column `name` with values |
 | S7 | **Traceable** — every requirement maps to a scenario; no scenario is out of scope | Every `FR-###` | Every in-scope item and business rule |
 | S8 | **INVEST** — independent, negotiable, valuable, estimable, small, testable | Each story can be tested alone; success criteria are measurable | All six letters |
-| S9 | **Prerequisites done** — everything it depends on is built | Dependencies and Assumptions | Every listed dependency |
+| S9 | **Prerequisites done** — everything it depends on is built | Dependencies and Assumptions | Every listed dependency. One that the caller names as planned before this story in the same sprint passes |
 | S10 | **Consistent** — no two statements require opposite behaviour | Scenarios, FRs, Edge Cases | Scenarios, business rules, done-list |
 | S11 | **Work exists for the target** — it asks for something the named app must do | At least one FR the app owns | The discipline includes the target app |
 | S12 | **Cited sources exist** — every file it links to is present | Input documents | Use cases, screens, data model |
@@ -124,7 +124,7 @@ Validation failure · permission denied · state or concurrency conflict · boun
 ## <✅ Ready | ⚠️ Ready with questions> — <id> <title>
 
 **Input:** `<path>` · **Target app:** `<app>` or unresolved — <why>
-**Prerequisites:** <each one, with where it was found built> | none
+**Prerequisites:** <each one, with where it was found built, or "planned earlier in this sprint"> | none
 
 **Scenario inventory** — <n> total · <p> success · <k> failure
 | # | Scenario | Kind |

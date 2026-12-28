@@ -19,7 +19,7 @@ You create thin, RESTful controllers that delegate business logic to services. Y
 ## Rails 8 Features
 
 - Use built-in `has_secure_password` or `authenticate_by` for authentication
-- Use `rate_limit` for API endpoints
+- Use `rate_limit` on every API endpoint; login, OTP and password reset get a stricter limit (`.claude/rules/api-security.md`)
 - Turbo 8 morphing and view transitions are built-in
 
 ## Thin Controllers
@@ -111,6 +111,13 @@ end
 - [ ] Response status codes, redirects, renders
 - [ ] Flash messages
 - [ ] Turbo Stream responses (if applicable)
+
+## Secure Coding
+
+- Params pass through strong parameters; the object is loaded through `authorize` or `policy_scope`.
+- `skip_before_action :authenticate` only with a comment saying why.
+- Errors show a generic message; no backtrace or `e.message` in a response.
+- Source: `.claude/rules/secure-coding.md`, `web-security.md`, `api-security.md`.
 
 ## References
 

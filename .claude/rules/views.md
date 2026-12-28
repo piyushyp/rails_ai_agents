@@ -17,3 +17,4 @@ paths:
 - Stimulus controllers for client-side behavior (minimal JS, progressive enhancement)
 - Tailwind CSS 4 utility classes for styling
 - Always include ARIA attributes for accessibility (WCAG 2.1 AA)
+- Escape by default; a link with target="_blank" carries rel="noopener"; no innerHTML from input (`web-security.md`, Client-Side)

@@ -20,6 +20,7 @@ module Kit
       default; its warnings in the paths that are not specs count
       output: the `specs` answer, one `rubocop:` line with its offenses, the `practices` answer,
               then `check: pass` or `check: fail`
+      brakeman and bundler-audit also run when the application has them: a High-confidence warning or a vulnerable gem fails the check
       exit: 0 all pass, 1 one of them fails or could not run, 2 usage error
       examples:
         #{BIN} check
@@ -47,14 +48,57 @@ module Kit
       specs.run(spec_paths)
       clean = rubocop(args)
       sound = practices(args - spec_paths)
+      secure = security
       # A project without any spec yet has nothing to fail; a named spec path without examples is a mistake.
       green = specs.result == :passed || (specs.result == :empty && spec_paths.empty?)
-      @passed = green && clean && sound
+      @passed = green && clean && sound && secure
       @out.puts "check: #{@passed ? 'pass' : 'fail'}"
       @passed ? 0 : 1
     end
 
     private
+
+    # brakeman's static findings and bundler-audit's known gem vulnerabilities, when the application has them.
+    # Only High-confidence brakeman warnings fail the check; the others are printed for the reviewer.
+    def security
+      brakeman = if File.exist?(File.join(@root, "bin", "brakeman"))
+                   brakeman_passes?
+                 else
+                   true
+                 end
+      gemfile = File.join(@root, "Gemfile")
+      audit = if File.exist?(gemfile) && File.read(gemfile).include?("bundler-audit")
+                bundler_audit_passes?
+              else
+                true
+              end
+      brakeman && audit
+    end
+
+    def brakeman_passes?
+      stdout, stderr, = @runner.call("bin/brakeman", "--no-pager", "--quiet", "--format", "json")
+      report = begin
+        JSON.parse(stdout)
+      rescue JSON::ParserError
+        nil
+      end
+      unless report.is_a?(Hash) && report["warnings"].is_a?(Array)
+        @out.puts "error: brakeman did not produce a report"
+        @out.puts "detail: #{quote(cause(stdout, stderr, DETAIL_LIMIT))}"
+        return false
+      end
+      warnings = report["warnings"]
+      high = warnings.select { |warning| warning["confidence"] == "High" }
+      @out.puts "brakeman: #{warnings.length} warning#{'s' unless warnings.length == 1}, #{high.length} high confidence"
+      table("high", %w[location warning message], high.first(OFFENSE_LIMIT).map { |warning| ["#{warning['file']}:#{warning['line']}", warning["warning_type"], flatten(warning["message"])] }) unless high.empty?
+      high.empty?
+    end
+
+    def bundler_audit_passes?
+      _stdout, _stderr, ok = @runner.call("bundle", "exec", "bundler-audit", "check")
+      @out.puts ok ? "bundler-audit: clean" : "bundler-audit: vulnerable gems, or the check could not run; see bundle exec bundler-audit check"
+      ok
+    end
 
     # Spec-only paths have nothing to review. Without the gem the step is skipped, and says so, unless the
     # application has its own config: then it asked for the tool, and a missing gem fails the check.

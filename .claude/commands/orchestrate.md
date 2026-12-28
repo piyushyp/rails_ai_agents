@@ -64,13 +64,15 @@ Say which flow you chose and why, in one line, then run it. The rest of this fil
 
 ## Step 3: Readiness
 
-For every story that is not done, start one `general-purpose` agent with: "Use the `story-readiness` skill on `<story file>`. Its linked use cases are `<ids>`, under `<use cases folder>`. Return the skill's report and nothing else." Start them together, in one message.
+For every story that is not done, start one `general-purpose` agent with: "Use the `story-readiness` skill on `<story file>`. Its linked use cases are `<ids>`, under `<use cases folder>`. Dependencies planned before it in this sprint: `<ids | none>`. Return the skill's report and nothing else." Start them together, in one message.
 
 | Verdict | Do |
 |---|---|
 | Ready | nothing |
 | Ready with questions | ask the user the questions now. Answered: carry the answers into the story's spec as Resolved Decisions. Not answered: set the story aside |
 | Not ready | `.claude/kit/kit run story <id> set_aside --note "<blocking checks>"` |
+
+Take the planned dependencies from the `needs` column of `kit stories`: the ids that stand earlier in this sprint. They are built first, so they do not make a story Not ready. The kit offers a story only when every story it needs is `done`.
 
 A story that is set aside is not built. Stories that need it wait; the others go on in order.
 
@@ -90,7 +92,7 @@ Repeat until `kit run status` prints `next: none`:
 
 ### 5.1 Take the story the kit names
 
-`.claude/kit/kit run status` names the story in its `next:` line. Build that one and no other. Unless `--approve-once` was given, show its title, flow and use cases and wait for a yes. Then `.claude/kit/kit run story <id> building`.
+`.claude/kit/kit run status` names the story in its `next:` line. Build that one and no other. For a sprint plan file, run `.claude/kit/kit stories <sprint plan>` again first: a problem that names this story, or the plan itself (`-`), stops here and goes to the user. Unless `--approve-once` was given, show its title, flow and use cases and wait for a yes. Then `.claude/kit/kit run story <id> building`.
 
 ### 5.2 Specify and plan it
 
@@ -101,6 +103,8 @@ Input for the spec: the whole story file, plus, for each linked use case, its se
 | Full | `/sdd:specify` → `/sdd:clarify` only when the spec still holds `[NEEDS CLARIFICATION]` → `/sdd:plan` → `/sdd:tasks` → `/sdd:analyze` |
 | Small | `/sdd-change:specify` → `/sdd-change:tasks` |
 
+- The story is settled text. Tell the specify command that its input is a user story: a gap in behaviour is asked of the user, never filled with an assumption, in both flows.
+- Plan-stage guidance: run `.claude/kit/kit run guidance <id> --stage plan` and name the files it prints under Guidance in the inputs of `/sdd:specify`, `/sdd:plan` and `/sdd:tasks`.
 - Ask for test tasks: the task list must hold a spec task before the code task it covers.
 - A critical finding of `/sdd:analyze` is fixed in the artifact it names, or asked of the user, before any code.
 - Then record the feature folder and read the tasks:
@@ -114,7 +118,7 @@ The answer lists every task with the agent `routing.md` gives it.
 
 ### 5.3 Work the tasks, phase by phase
 
-Take the task in the `next:` line of `kit run status`. Finish a phase before the next one starts. Every handoff and every report follows `contracts.md`.
+Take the task in the `next:` line of `kit run status`. Finish a phase before the next one starts. Every handoff and every report follows `contracts.md`. For a RED or GREEN step of a task that touches a controller, a route or a request spec, run `.claude/kit/kit contract <operationId>` for each operation the story names and put its output under Contract in the handoff. For a RED or GREEN step of a task that touches a migration or a model, run `.claude/kit/kit model <name>` for each entity the story names and put its output under Data model. Before each handoff run `.claude/kit/kit run guidance <id> <task> --stage implement` (RED and GREEN) or `--stage review` (CLEAN and REFACTOR), and name each file it prints under Guidance. It prints none when no vendor file applies.
 
 | The task's agent | Steps |
 |---|---|
@@ -141,7 +145,7 @@ Tasks marked parallel (`parallel: true` in `kit run status <id>`) may be handed 
 
 When every task is done:
 
-1. Reviews, started together: the `code-review` skill and the `security-audit` skill on the story's changes; `database-reviewer` when the story added or changed a migration.
+1. Reviews, started together: the `code-review` skill and the `security-audit` skill on the story's changes, after `.claude/kit/kit security` on the same files (its findings go to `security-audit`, which traces each input from source to sink by its "Secure Code Review Method"; the development standard is `.claude/rules/secure-coding.md`); `kit check` already runs Brakeman and bundler-audit when the application has them; `database-reviewer` when the story added or changed a migration.
 2. A critical or high finding becomes a new task of this story: add it as a line to `tasks.md`, read the tasks again (`kit run tasks`), and work it by 5.3. Other findings go into the final report.
 3. `/sdd:validate` against the story's spec. Check its result against the linked use cases: every flow step the story claims must be shown built.
 4. `.claude/kit/kit check` on the whole suite.
@@ -167,4 +171,4 @@ The state is on disk, so a run can stop at any point. Calling `/orchestrate` aga
 
 ## Vendors
 
-When the `apply` table of `.claude/vendors.yaml` names a file for the stage and kind of work in a task, name that file under "Guidance" in the handoff, by `.claude/rules/vendors.md`.
+The vendor files of a handoff come from `kit run guidance`, which reads the Vendor stage map in `.claude/orchestrator/routing.md`. Never pick a vendor file from memory. Name the printed files under Guidance; `.claude/rules/vendors.md` says how the agent uses them.

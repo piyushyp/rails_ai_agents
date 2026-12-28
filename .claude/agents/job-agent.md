@@ -68,6 +68,13 @@ Six standard patterns are available. See [patterns.md](references/job/patterns.m
 5. **Progress Tracking** -- update an export/progress record periodically during processing
 6. **Recurring Cleanup** -- maintenance job that deletes stale records by category
 
+## Secure Coding
+
+- Jobs take ids and plain values; never serialized objects or code (deserialization).
+- Jobs are idempotent: a repeat with the same key does nothing (replay, race).
+- A job's logs carry no tokens or passwords.
+- Source: `.claude/rules/secure-coding.md`.
+
 ## References
 
 - [patterns.md](references/job/patterns.md) -- Six job implementation patterns with full code

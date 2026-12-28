@@ -1,0 +1,133 @@
+@startuml rails-ai-agents-components
+' artifact: architecture-view
+' view: Component (rails_ai_agents kit, working tree at commit 78ed026)
+skinparam linetype ortho
+skinparam shadowing false
+skinparam roundcorner 20
+skinparam packageStyle rectangle
+skinparam wrapWidth 190
+skinparam nodesep 14
+skinparam ranksep 34
+
+title rails_ai_agents - Component View
+
+package "Entry points (Claude Code)" as entry {
+  component "Slash commands\n/orchestrate, /sdd:*, /sdd-change:*\n/user-story, /story-next, /sentry:*" as cmds #FADBD8
+  component "Hooks (settings.json)\nSessionStart, PostToolUse,\nPreToolUse, TaskCompleted, Stop" as hooks #EBF5FB
+  component "Bash guard\nPreToolUse command check" as guard #D5DBDB
+}
+
+package "Orchestration" as orch {
+  component "Gateway /orchestrate\nmain session, one sprint run" as gateway #D4EFDF
+  component "routing.md\nagent table and vendor stage map" as routing #FEF9E7
+  component "contracts.md, intake.md\nhandoff, report and run state shape" as contracts #FEF9E7
+}
+
+package "Kit CLI (.claude/kit)" as kit {
+  component "cli.rb\ncommand dispatch" as cli #D4EFDF
+  component "run.rb, run_state.rb\nsprint run state machine" as run #D4EFDF
+  component "guidance.rb, routing.rb\nvendor files per stage" as guid #D4EFDF
+  component "stories.rb, sprint.rb\nplan intake and build order" as stories #D4EFDF
+  component "specs.rb, check.rb, practices.rb\nRSpec, RuboCop, practices gates" as checks #D4EFDF
+}
+
+package "Agents (.claude/agents, 19)" as agents {
+  component "Quality\nrspec-agent, lint-agent,\ntdd-refactoring-agent, database-reviewer" as aq #D7BDE2
+  component "Domain\nmodel, service, query, policy,\nform, presenter" as ad #D7BDE2
+  component "Web and jobs\ncontroller, viewcomponent, stimulus,\nturbo, tailwind, mailer, job" as aw #D7BDE2
+  component "Data\nmigration-agent" as am #D7BDE2
+  component "implementation-agent\nnot used by the gateway" as ai #D7BDE2
+}
+
+package "Rules, skills and config" as rules {
+  component "Rules (.claude/rules, 17)\nmodels, services, views, testing, vendors" as rl #FEF9E7
+  component "Framework skills (21)\ncode-review, story-readiness, security-audit" as fsk #FEF9E7
+  component "Kit config\nrails_best_practices.yml, CLAUDE.md, AGENTS.md" as kcfg #FEF9E7
+}
+
+package "Vendors (.claude/vendors.yaml)" as vend {
+  component "vendors.yaml\nuse, ref, enable, off" as vy #FCF3CF
+  component "vendors.rb\nstatus, sync, check" as vr #FCF3CF
+  component "Clones (.claude/vendors)\naxi, rails_best_practices,\nuipro, xias, unslop" as vc #FCF3CF
+  component "Linked skills\n.claude/skills/vendor--*\nmain session loads by description" as vs #FCF3CF
+}
+
+package "State" as state {
+  component "run.json\n.specify/orchestrator" as rj #E8DAEF
+  component "Sprint plans and story files\nrequirements/sprints, user-stories" as sf #E8DAEF
+}
+
+package "External" as ext {
+  component "Target Rails application\napp, spec, config, db" as target #D6EAF8
+  component "RSpec, RuboCop,\nrails_best_practices gem" as tools #EBF5FB
+  component "Git and GitHub\nfeature branch per story" as git #EBF5FB
+  component "Sentry\nproduction errors" as sentry #FCF3CF
+}
+
+package "Design inputs (requirements/, from requirement_engg_ai_agents)" as design {
+  component "API contracts\nOpenAPI 3.1, requirements/api" as api #FCF3CF
+  component "Data model\nSQL and JSON Schema, requirements/data-model" as dmodel #E8DAEF
+}
+
+' Layout only, no meaning: two columns, each package stacked on the one above
+entry -[hidden]down-> orch
+orch -[hidden]down-> kit
+kit -[hidden]down-> agents
+rules -[hidden]down-> vend
+vend -[hidden]down-> state
+state -[hidden]down-> ext
+
+cmds --> gateway : "/orchestrate"
+api --> stories : "checked: every story operation exists, every operation used"
+dmodel --> stories : "checked: every story entity exists"
+api --> cli : "kit contract"
+dmodel --> cli : "kit model"
+gateway ..> api : "## Contract in handoff"
+cmds ..> sentry : "/sentry:* reads errors"
+hooks --> vr : "SessionStart: sync"
+gateway --> routing : "reads agent table"
+gateway --> cli : "kit run, kit stories"
+gateway --> agents : "handoff per task"
+gateway ..> guid : "kit run guidance"
+gateway ..> contracts : "handoff and report"
+cli --> run
+cli --> stories
+cli --> checks
+run --> rj : "reads and writes"
+stories --> sf : "reads plan and stories"
+guid --> routing : "reads stage map"
+guid ..> vc : "prints file paths"
+checks --> tools : "runs"
+checks ..> kcfg : "reads config"
+checks --> target : "runs on app files"
+agents --> target : "Read, Write, Edit, Bash"
+agents ..> rl : "rules loaded"
+agents ..> vc : "reads one file by path"
+vr --> vy : "reads"
+vr --> vc : "clones at pinned ref"
+vr --> vs : "links enabled skills"
+
+legend bottom
+  Colour = layer. Presentation (red) Application (green) Integration (yellow)
+  Data (purple) Automation (lilac) Security (grey) Infrastructure (blue) Governance (cream) Business (light blue)
+  All elements are stated: each is a file, command or tool in the repository.
+  --> primary flow   ..> supporting or read relation
+endlegend
+
+note bottom of gateway
+**Gateway /orchestrate**
+What is it: the one conductor of a sprint run, in the main session.
+Why it matters: agents cannot start agents, so only it hands work out.
+How it helps:
+* picks the agent per task from routing.md
+* names vendor files under Guidance from kit run guidance
+* moves a task on only through a gate of the kit
+end note
+
+note bottom of rj
+**run.json**
+Written only by the kit run command.
+Holds stories, tasks, status and gate results.
+end note
+
+@enduml
