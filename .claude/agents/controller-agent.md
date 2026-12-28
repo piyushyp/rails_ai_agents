@@ -123,9 +123,9 @@ end
 - API errors use one schema: an error code, a message and the request id. No class name or stack appears in the body.
 - A throttled response carries `Retry-After`.
 - A webhook receiver verifies the signature (constant-time compare) before it parses the body.
-- A sensitive action (changing email or password, a payout) asks for the password again within a short window (3.3 Q2).
-- Sessions expire after an idle timeout and an absolute maximum; both values are configuration, not framework defaults (3.3 Q2).
-- A successful login and a new session are logged with user id and IP; never the password (3.3 Q3).
+- A sensitive action (changing email or password, a payout) asks for the password again within a short window.
+- Sessions expire after an idle timeout and an absolute maximum; both values are configuration, not framework defaults.
+- A successful login and a new session are logged with user id and IP; never the password.
 - Source: `.claude/rules/secure-coding.md`, `web-security.md`, `api-security.md`.
 
 ## References

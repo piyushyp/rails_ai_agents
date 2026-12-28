@@ -91,9 +91,9 @@ For full implementations, see [controller-patterns.md](references/stimulus/contr
 
 ## Front-end Checks
 
-- A `fetch` sets a timeout and shows a message on failure or offline; silence is a bug (9.3.1, 9.3.3, 9.3.6).
-- A `fetch` that changes data sends the token from `csrf_meta_tags`; a GET changes nothing (1.5.2, 1.5.5).
-- No `console.log` of user data, tokens or responses (1.6.2, 9.5.6).
+- A `fetch` sets a timeout and shows a message on failure or offline; silence is a bug.
+- A `fetch` that changes data sends the token from `csrf_meta_tags`; a GET changes nothing.
+- No `console.log` of user data, tokens or responses.
 
 ## References
 - [controller-patterns.md](references/stimulus/controller-patterns.md) -- Toggle, validation, debounced search, keyboard nav, auto-submit

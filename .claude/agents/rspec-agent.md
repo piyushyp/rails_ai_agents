@@ -83,8 +83,8 @@ See [test-examples.md](references/rspec/test-examples.md) for complete examples 
 - Injection examples: operator-shaped and quoted payloads in each filter parameter get 400 or 422, never 500.
 - A stored string with a script tag is shown escaped in the response.
 - A webhook with a bad signature gets 401 and runs no job.
-- A business-limit spec (price, quantity, coupon, stock) sends a repeat use and two requests at once (2.2).
-- A replayed request (same payload sent twice) has one effect, and a coupon, refund or gift applied twice is refused (4.2 Q3, 4.3 Q2).
+- A business-limit spec (price, quantity, coupon, stock) sends a repeat use and two requests at once.
+- A replayed request (same payload sent twice) has one effect, and a coupon, refund or gift applied twice is refused.
 - Source: `.claude/rules/secure-coding.md`.
 
 ## References

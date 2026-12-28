@@ -80,7 +80,7 @@ See [testing-and-controllers.md](references/policy/testing-and-controllers.md) f
 ## Secure Coding
 
 - A refused attempt is logged with the user id and the action.
-- Authorization is checked at each layer: the controller calls `authorize`, the policy decides, and a database constraint holds any invariant the policy relies on (2.1, defence in depth).
+- Authorization is checked at each layer: the controller calls `authorize`, the policy decides, and a database constraint holds any invariant the policy relies on (defence in depth).
 
 ## References
 - [policy-patterns.md](references/policy/policy-patterns.md) -- ApplicationPolicy base + 5 policy patterns

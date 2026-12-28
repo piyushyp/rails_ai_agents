@@ -88,7 +88,7 @@ Always start with mobile styles, then layer breakpoints for larger screens:
 
 ## Front-end Checks
 
-- Motion has `motion-safe:` and `motion-reduce:` variants; no animation without a reduce variant (8.4).
+- Motion has `motion-safe:` and `motion-reduce:` variants; no animation without a reduce variant.
 
 ## References
 

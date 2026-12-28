@@ -88,8 +88,8 @@ Use template variants for responsive layouts:
 
 ## Front-end Checks
 
-- The root element is the semantic one: `button` for an action, `a` for navigation, never a `div` with a click handler (8.1.6).
-- Decorative icons are `aria-hidden="true"`; an icon-only control has an `aria-label` (8.2.5).
+- The root element is the semantic one: `button` for an action, `a` for navigation, never a `div` with a click handler.
+- Decorative icons are `aria-hidden="true"`; an icon-only control has an `aria-label`.
 
 ## References
 - [component-examples.md](references/viewcomponent/component-examples.md) -- Full implementations: ProfileCardComponent, collection rendering, polymorphic slots, Stimulus integration, i18n, anti-patterns

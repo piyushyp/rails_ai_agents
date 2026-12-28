@@ -111,8 +111,8 @@ end
 - A third-party error is logged without its response body.
 - Webhook processing rejects an event whose timestamp is outside a short window, and a repeated event id does nothing (replay).
 - An outbound call has a bounded retry count with backoff, a fallback, and a circuit breaker for a remote that keeps failing.
-- A service that moves value, grants access or reads another user's data names its threats (spoofing, tampering, elevation of privilege, etc.) and maps each to a mitigation in its spec (2.2).
-- A validation failure returns before any side effect runs; no email, job or write happens on a rejected input (3.2 Q3).
+- A service that moves value, grants access or reads another user's data names its threats (spoofing, tampering, elevation of privilege, etc.) and maps each to a mitigation in its spec.
+- A validation failure returns before any side effect runs; no email, job or write happens on a rejected input.
 - Source: `.claude/rules/secure-coding.md`.
 
 ## References
