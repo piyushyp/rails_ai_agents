@@ -1,6 +1,6 @@
 # Rails AI Agents
 
-A production-ready Claude Code setup for Ruby on Rails development: **19 specialized agents**, **30 slash commands** (including the [SDD kit](#spec-driven-development-sdd-kit) and the [`/orchestrate` gateway](#orchestrator-orchestrate)), **19 skills**, **15 rules** (12 path-scoped + 3 always-on), **1 MCP**, and **6 lifecycle hooks**. Drop it into your project and your AI assistant instantly knows Rails conventions, TDD workflows, and production patterns.
+A production-ready Claude Code setup for Ruby on Rails development: **19 specialized agents**, **33 slash commands** (including the [SDD kit](#spec-driven-development-sdd-kit) and the [`/orchestrate` gateway](#orchestrator-orchestrate)), **37 skills**, **20 rules** (15 path-scoped + 5 always-on), **1 MCP**, and **6 lifecycle hooks**. Drop it into your project and your AI assistant instantly knows Rails conventions, TDD workflows, and production patterns.
 
 Also includes:
 - [`/orchestrate`](#orchestrator-orchestrate) — one gateway that builds the user stories of a sprint plan in the given order, with the agents working in tandem.
@@ -12,9 +12,9 @@ Also includes:
 
 ## Latest Updates
 
-- Add caveman rule with full intensity level (token reduction)
-- Add plan, review, and PR artifact commands.
-- Add tmux session launcher script for Rails development.
+- Security and quality checks added to the existing agents, drawn from the audit checklists. No new agents.
+- Vendor pinning in `.claude/vendors.yaml`, with `sync` and `check` commands and a route that sends UI work to its own agent.
+- `/orchestrate` gateway for sprint plans, with kit commands for stories and run state.
 
 ## Quick Start
 
@@ -83,9 +83,9 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 
 ### Commands (`.claude/commands/`)
 
-30 slash commands across 4 namespaces. See also [SDD commands](#sdd-commands-claudecommandssdd) below.
+33 slash commands across 4 namespaces. See also [SDD commands](#sdd-commands-claudecommandssdd) below.
 
-#### Standalone (11)
+#### Standalone (14)
 
 | Command | Purpose |
 |---|---|
@@ -100,6 +100,9 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 | `/frame-problem` | Reframes vague requests into clear problems |
 | `/prompt-improver` | Scores and rewrites vague prompts into specific, actionable ones |
 | `/catchup` | "Welcome back" report on a feature branch — commits, authors, themes, and risks since the dev's last contribution |
+| `/plan-artifact` | Creates one polished, self-contained HTML artifact from a plan, PRD, roadmap, strategy, migration, rollout, research, operations,… |
+| `/pr-artifact` | Creates one polished, self-contained HTML artifact that explains a pull request or code change for reviewers, maintainers,… |
+| `/review-artifact` | Creates one polished, self-contained HTML artifact from review findings, audit notes, PR feedback, code review output, security… |
 
 #### Sentry Commands (`.claude/commands/sentry/`)
 
@@ -113,7 +116,7 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 
 ### Skills (`.claude/skills/`)
 
-19 skills with reference docs. Two patterns: **task skills** (user-invocable workflows) and **knowledge skills** (auto-loaded conventions).
+37 skills with reference docs. Two patterns: **task skills** (user-invocable workflows) and **knowledge skills** (auto-loaded conventions).
 
 | Skill | Type | Purpose |
 |---|---|---|
@@ -136,12 +139,30 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 | `i18n-patterns` | Knowledge | Internationalization |
 | `solid-queue-setup` | Knowledge | Background job configuration |
 | `rails-concern` | Knowledge | Shared behavior with concerns |
+| `friction-review` | Task | >- |
+| `mutation-testing` | Task | >- |
+| `vendor--a11y-audit` | Knowledge | Audit a UI or design against WCAG 2.2 AA/AAA and ARIA patterns, returning criterion-referenced findings with severity and… |
+| `vendor--critique` | Task | Adversarial design critique of the current work. Render it, look at it, and argue for rejection. Run after the gates are green,… |
+| `vendor--data-dashboard` | Knowledge | 'Build a dense, data-heavy screen - an analytics console or a trading terminal - with real charts drawn from tokens: candlestick,… |
+| `vendor--design-code` | Knowledge | Generate production-ready, accessible, token-driven component code for ANY framework (React+Tailwind, Next.js, SwiftUI, Vue,… |
+| `vendor--design-component` | Knowledge | Design a UI component spec to the house quality bar (anatomy, variants, sizes, the 8 states, token mapping, and accessibility).… |
+| `vendor--design-doctrine` | Knowledge | The house rules for ANY design or UI work - the verification protocol (run the gate, never claim a number), the absolute no-emoji… |
+| `vendor--design-qa` | Knowledge | Set up or run design QA gates for token + hardcoded-value lint, automated a11y (axe), contrast, visual regression across… |
+| `vendor--design-review` | Knowledge | Review or audit a design/UI across 6 weighted dimensions with Nielsen's 10 heuristics and a prioritized findings table. Use when… |
+| `vendor--design-screen` | Knowledge | 'Design or build a page, screen, landing page, website, app or UI from a request - the whole job, end to end. Use this for… |
+| `vendor--design-tokens` | Knowledge | Generate, extend, or audit design tokens in DTCG format with the 3-tier architecture (primitive → semantic → component). Use when… |
+| `vendor--performance` | Knowledge | Optimize UI performance against Core Web Vitals (LCP, INP, CLS) with loading/code-split strategy, layout-shift prevention, and… |
+| `vendor--prototype` | Task | Move an idea up the fidelity ladder (content-first → wireframe → low-fi → high-fi → code) with a validation plan at each level,… |
+| `vendor--ui-styling` | Knowledge | Create beautiful, accessible user interfaces with shadcn/ui components (built on Radix UI + Tailwind), Tailwind CSS utility-first… |
+| `vendor--ui-ux-pro-max` | Knowledge | UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing… |
+| `vendor--unslop-anything` | Knowledge | Find and fix AI-generated, vibe-coded, or template-looking UI and UX in mobile apps, web apps, and websites. Mobile - SwiftUI,… |
+| `vendor--ux-writing` | Knowledge | Write or review UI copy (buttons, errors, empty states, microcopy, notifications, labels) using the voice & tone system (clear,… |
 
 ### Rules (`.claude/rules/`)
 
-15 rules: 12 path-scoped (auto-load when Claude works on matching files) and 3 always-on.
+20 rules: 15 path-scoped (auto-load when Claude works on matching files) and 5 always-on.
 
-#### Path-scoped (12)
+#### Path-scoped (15)
 
 | Rule | Scoped to |
 |---|---|
@@ -157,14 +178,19 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 | `testing.md` | `spec/**` |
 | `anti-patterns.md` | `app/**/*.rb`, `spec/**/*.rb` |
 | `rails-best-practices.md` | `app/**/*.rb`, `app/**/*.erb`, `config/routes.rb`, `db/migrate/**`, `db/seeds.rb` |
+| `api-security.md` | `app/controllers/**/*.rb`, `app/policies/**/*.rb`, `app/services/**/*.rb`, `spec/requests/**/*.rb`, `spec/policies/**/*.rb` |
+| `secure-coding.md` | `app/**/*.rb`, `app/**/*.erb`, `app/javascript/**/*.js`, `lib/**/*.rb`, `config/**/*.rb`, `db/migrate/**/*.rb`, `spec/**/*.rb` |
+| `web-security.md` | `app/controllers/**/*.rb`, `app/views/**/*.erb`, `app/components/**/*.rb`, `app/components/**/*.erb`, `app/models/**/*.rb`, `app/policies/**/*.rb`, `app/services/**/*.rb`, `app/queries/**/*.rb`, `app/javascript/**/*.js`, `db/migrate/**/*.rb`, `spec/requests/**/*.rb`, `spec/system/**/*.rb`, `spec/policies/**/*.rb` |
 
-#### Always-on (3)
+#### Always-on (5)
 
 | Rule | Purpose |
 |---|---|
 | `principles.md` | KISS, DRY, YAGNI, SRP, and Rails architecture principles |
 | `cli.md` | Rails CLI commands reference (dev server, tests, db, generators) |
 | `cli-tools.md` | Preferred CLI tools: `rg` over `grep`, `fd` over `find` |
+| `caveman.md` | Respond terse. All technical substance stays. Only fluff dies. |
+| `vendors.md` | `.claude/vendors.yaml` lists the third-party material this kit uses, each pinned to a full commit. Two… |
 
 ### Hooks (`.claude/settings.json`)
 
