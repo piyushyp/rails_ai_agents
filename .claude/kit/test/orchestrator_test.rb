@@ -529,6 +529,33 @@ class OrchestratorTest < Minitest::Test
     assert_includes out, "uses API operation cancelOrder, which is not in requirements/api"
   end
 
+  def test_stories_says_when_the_api_of_a_story_is_not_designed_yet
+    ["Pending", "pending", "Pending, designed later"].each do |value|
+      story("US-001", api: value)
+      out, code = kit("stories", plan("US-001"))
+      assert_equal 1, code
+      assert_includes out, "plan: 1 problem;"
+      assert_includes out, "has API Operations Pending: its API is not designed yet"
+    end
+  end
+
+  def test_the_filled_in_story_example_is_read_in_full
+    templates = File.expand_path("../../../.specify/templates", __dir__)
+    text = File.read(File.join(templates, "user-story-example.md"))
+    write("requirements/user-stories/US-005-lend-a-toy.md", text)
+    story = Kit::Sprint.new(["US-005"], root: @dir).stories.first
+    assert_equal "Lend a Toy to a Family", story.title
+    assert_equal "Draft", story.status
+    assert_equal "2", story.points
+    assert_equal %w[US-003 US-004], story.needs
+    assert_equal %w[UC-002], story.use_cases
+    assert_equal %w[loans_create toys_index], story.operations
+    assert_equal %w[loans toys families], story.entities
+
+    outline = ->(body) { body.scan(/^## .+$|^### (?:In|Out) .+$|^\| (?!Field)[A-Z][\w ]+(?= \|)/) }
+    assert_equal outline.call(File.read(File.join(templates, "user-story-template.md"))), outline.call(text)
+  end
+
   def test_stories_names_a_contract_operation_no_story_uses
     sprint_with_contract(api: "None")
     out, code = kit("stories", "sprint.md")

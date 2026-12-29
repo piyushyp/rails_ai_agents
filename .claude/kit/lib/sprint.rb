@@ -16,6 +16,7 @@ module Kit
     TABLE_ROW = /\A\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*\z/
     GATE = /^##\s+(?:\d+\.\s+)?Approval Gate\s*$(.*?)(?=^\#{1,2}\s|\z)/m
     GATE_STATUS = /^-?\s*Status:\s*(\w+)/
+    PENDING = "Pending"
     STORIES_DIR = "requirements/user-stories"
     USE_CASES_DIR = "requirements/use-cases"
 
@@ -115,11 +116,12 @@ module Kit
       circles.each { |circle| problem(circle.first, "circle of stories that need each other: #{circle.join(' -> ')}") }
     end
 
-    # The API operations a story names, in its "API Operations" field: "None" or a list of operationIds.
+    # The API operations a story names, in its "API Operations" field: "None", "Pending" or a list of operationIds.
     def operations_in(text)
       fields = text.lines.filter_map { |line| line.match(TABLE_ROW)&.captures }.to_h { |name, value| [name.downcase, value] }
       value = fields["api operations"].to_s.delete("`")
       return [] if value.strip.empty? || value.strip.casecmp?("none")
+      return [PENDING] if value.match?(/\A\s*pending\b/i)
 
       value.split(/[\s,]+/).reject(&:empty?)
     end
@@ -146,6 +148,8 @@ module Kit
 
     # An operation a story uses must be in the contracts.
     def check_operation(story, id)
+      return problem(story.id, "has API Operations Pending: its API is not designed yet") if id == PENDING
+
       problem(story.id, "uses API operation #{id}, which is not in #{@api_dir}") unless @contracts.find(id)
     end
 

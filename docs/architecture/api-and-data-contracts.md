@@ -32,7 +32,7 @@ With the design as checked input:
 
 ## 3. How the story names them
 
-Two fields in the story's field table. Both default to `None`.
+Two fields in the story's field table (`.specify/templates/user-story-template.md`). Both default to `None`. `API Operations` says `Pending` while the API is not designed; `kit stories` then stops the plan.
 
 | Field | Value | Example |
 |---|---|---|
@@ -65,6 +65,7 @@ The names are the design's own. A story does not restate paths or columns; those
 | `info.title` and `info.version` present | a contract with no name cannot be referred to in a report |
 | every operation has an `operationId` and `responses` | the story refers to the operation by id; the response shape is what the request spec asserts |
 | an `operationId` is unique across the folder | a second definition would make the story ambiguous |
+| no story of the plan has `API Operations` set to `Pending` | there is no design to build against yet |
 | every operation a story names exists | the story cannot be built against a missing design |
 | every operation in the contracts is used by a story | an operation nobody builds is a design that has drifted or was never planned |
 
@@ -146,7 +147,7 @@ The agent then writes its request spec against the contract's status codes and b
 
 ## 7. How it is verified
 
-- The kit's tests: `ruby .claude/kit/test/orchestrator_test.rb` (48 runs) covers a story that names an existing operation, an operation no contract defines, a contract operation no story uses, a malformed contract, the `contract` command with `$ref` resolved, the sprint plan's own `API:` folder, a story naming an unknown entity, a document without a title, a duplicate table, and the `model` command.
+- The kit's tests: `ruby .claude/kit/test/orchestrator_test.rb` (65 runs) covers a story that names an existing operation, an operation no contract defines, a contract operation no story uses, a malformed contract, the `contract` command with `$ref` resolved, the sprint plan's own `API:` folder, a story naming an unknown entity, a document without a title, a duplicate table, and the `model` command.
 - `ruby .claude/kit/test/kit_test.rb` (22 runs) covers the kit's home listing.
 - Nothing here runs a live database or a live server. The design and the implementation meet only through the request spec and the migration.
 

@@ -286,7 +286,7 @@ specs/001-user-auth/
 
 The `.specify/` directory contains the scaffolding that powers SDD commands. It is optional for normal prompting; you only need it for the `/sdd:*` and `/sdd-change:*` workflows:
 
-- **`templates/`** — Markdown templates for specs, plans, tasks, checklists, constitutions, and agent context files
+- **`templates/`** — Markdown templates for user stories (with a filled-in example), specs, plans, tasks, checklists, constitutions, and agent context files
 - **`scripts/bash/`** — Shell scripts for branch creation, prerequisite checking, plan setup, and agent context updates
 - **`memory/`** — Persistent project state (constitution, lessons learned across features)
 - **`init-options.json`** — Configuration (branch numbering mode, AI agent type)

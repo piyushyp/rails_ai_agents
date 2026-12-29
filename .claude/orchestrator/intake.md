@@ -29,7 +29,7 @@ Use cases: requirements/use-cases
 
 ## User story
 
-One file per story, named `US-<number>-<title>.md`, anywhere under the stories folder. The format is the one `/user-story` writes. The gateway reads these fields:
+One file per story, named `US-<number>-<title>.md`, anywhere under the stories folder. The format is [user-story-template.md](../../.specify/templates/user-story-template.md), the one `/user-story` writes. The gateway reads these fields:
 
 | Read | From | Used for |
 |---|---|---|
@@ -38,6 +38,8 @@ One file per story, named `US-<number>-<title>.md`, anywhere under the stories f
 | `Dependencies` | the field table: story ids, or `None` | the stories this one **needs** |
 | `Use Cases` | the field table: use case ids, or `None` | the use cases this one **realises** |
 | `Story Points` | the field table | shown at approval |
+| `API Operations` | the field table: operationIds, `Pending` or `None` | the [contracts](#api-contracts) the story builds or calls |
+| `Data Entities` | the field table: table or collection names, or `None` | the [data model](#data-model) the story uses |
 
 ```markdown
 | Field | Value |
@@ -47,6 +49,8 @@ One file per story, named `US-<number>-<title>.md`, anywhere under the stories f
 | Status | Ready |
 | Dependencies | US-001 |
 | Use Cases | UC-01, UC-02 |
+| API Operations | archiveOrder |
+| Data Entities | orders |
 ```
 
 ### Manifest
@@ -75,13 +79,14 @@ Optional. The OpenAPI 3.1 contracts written by the requirements kit, in `require
 | `openapi` or `swagger` | `openapi: 3.1.x` or `3.2.x`, or `swagger: "2.0"`. Any other version is a problem |
 | `info` | `title` and `version` |
 | `paths` | every operation has an `operationId`, unique across the folder, and `responses` |
-| Story field `API Operations` | the operationIds the story uses, comma-separated, or `None` |
+| Story field `API Operations` | the operationIds the story builds or calls, comma-separated; `Pending` while the API is not designed; or `None` |
 
 ```markdown
 | API Operations | archiveOrder, listArchivedOrders |
 ```
 
 - An operation a story names must exist in the contracts.
+- `Pending` stops the plan: the story is not built before its API is designed.
 - A contract operation that no story names is a problem: nothing is specified for nothing.
 - A contract problem stops the plan like any other problem.
 
@@ -123,6 +128,7 @@ The Rails application runs on PostgreSQL. A document schema is checked like any 
 | `circle of stories that need each other` | US-a needs US-b needs US-a |
 | `the sprint plan is not approved` | its Approval Gate has another status than `APPROVED` |
 | `is not pinned` | the story's manifest is `draft` or `stale`, or is missing although the plan has an Approval Gate |
+| `has API Operations Pending` | the API of the story is not designed yet |
 | `uses API operation X, which is not in requirements/api` | a story names an operation the contracts do not define |
 | `is in requirements/api/... but no story uses it` | a contract operation no story names |
 | `declares no security`, `has no maximum`, `has no schema`, `has a path parameter and no owner` | a contract operation leaves a security decision unstated (see `.claude/rules/api-security.md`) |

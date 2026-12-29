@@ -89,7 +89,7 @@ Any failure means **Not ready**.
 | S8 | **INVEST** — independent, negotiable, valuable, estimable, small, testable | Each story can be tested alone; success criteria are measurable | All six letters |
 | S9 | **Prerequisites done** — everything it depends on is built | Dependencies and Assumptions | Every listed dependency. One that the caller names as planned before this story in the same sprint passes |
 | S10 | **Consistent** — no two statements require opposite behaviour | Scenarios, FRs, Edge Cases | Scenarios, business rules, done-list |
-| S11 | **Work exists for the target** — it asks for something the named app must do | At least one FR the app owns | The discipline includes the target app |
+| S11 | **Work exists for the target** — it asks for something the named app must do | At least one FR the app owns | At least one in-scope item the target app owns |
 | S12 | **Cited sources exist** — every file it links to is present | Input documents | Use cases, screens, data model |
 | S13 | **Not held** — nothing marks it blocked, superseded or under review | No `[NEEDS CLARIFICATION]` left in a requirement | No unresolved blocker names it |
 
@@ -110,7 +110,7 @@ Validation failure · permission denied · state or concurrency conflict · boun
 
 ## Not Blocking: Ready with Questions
 
-- The API contract is empty or pending: a design must be proposed and confirmed in the plan
+- The API contract is empty or pending: a design must be proposed and confirmed in the plan. In a sprint, `kit stories` stops a story whose `API Operations` is `Pending` before this check runs
 - The screen design is empty: states and layout must be proposed and confirmed
 - Where a screen's data comes from (pretend data or the live server) is not stated
 - A live API is named without its address or response shape

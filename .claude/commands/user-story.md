@@ -77,80 +77,42 @@ New gaps appear once the stories exist. For **every** story, list what you would
 - The title names a capability and its object. A bug starts with "Fix", a change with "Change".
 - Scenarios are Gherkin with concrete data. Cover success **and** failure; each failure states what the user sees and that nothing was saved.
 - Fill screen and interface sections **only** with what the user gave. Otherwise write `_None specified._`
-- `Dependencies` lists the story ids that must be built first, or `None`. `Use Cases` lists the use case ids (`UC-001`) the story realises, or `None`. `/orchestrate` reads both fields and `Status`; keep their names.
+- Each scenario has its own heading, `### Scenario P-n: <name>` for a success or `### Scenario N-n: <name>` for a failure, and its own `gherkin` block.
+- Every business rule, edge case and security requirement ends with the scenarios that prove it: `(P-1, N-1)`.
+- `BR-001` is a number inside the story. When the project has its own id for the rule, add it in square brackets: `[RULE-002]`.
+- Every story in `Dependencies` is named in **Preconditions**.
+- Messages, limits and targets come from the requirement. One that is missing is a question, never an invention.
+- A section with nothing to hold keeps its heading and one line: `- None: <reason>`.
 - Security and non-functional sections hold only what **this** story imposes. No generic text.
 - A `Feedback` section belongs to people. In a new story write `_No feedback recorded yet._`; in an update, copy it word for word.
 - Update the index (`INDEX.md` in the same folder): id, title, type, priority, points, dependencies, link.
 
 ## Default Format
 
-```markdown
-# US-001: Archive a Paid Order
+Read [user-story-template.md](../../.specify/templates/user-story-template.md) and keep its sections, their order and the field names. [user-story-example.md](../../.specify/templates/user-story-example.md) is the same template filled in. It shows form only: its ids, values and messages are never a source for a story.
+
+The field table, one row per field, in this order:
 
 | Field | Value |
 |---|---|
-| Story ID | US-001 |
-| Type | Feature |
-| Priority | High |
-| Story Points | 3 |
-| Status | Draft |
-| Dependencies | None |
-| Use Cases | UC-001 |
-| References | N/A |
+| `Story ID` | the id in the title and the file name |
+| `Type` | Feature, Bug, Change Request or Other |
+| `Priority` | Must, Should, Could or Won't |
+| `Story Points` | a number |
+| `Status` | `Draft` in a new story |
+| `Dependencies` | the story ids that must be built first, or `None` |
+| `Use Cases` | the use case ids (`UC-001`) the story realises, or `None` |
+| `API Operations` | the operationIds the story builds or calls, comma-separated; `Pending` while the API is not designed; `None` when the story uses no API |
+| `Data Entities` | the tables the story reads or changes, named exactly as in the data model, comma-separated, or `None` |
+| `References` | other ids and links, or `N/A`. Say which operations the story `builds` and which it only `calls` |
 
-**As an** account administrator
-**I want** to archive a paid order
-**So that** the open list shows only orders that need work
-
-## Business Value
-
-## Scope
-
-### In Scope
-
-### Out of Scope
-
-## Preconditions
-
-- PRE-001: The order is paid.
-
-## Business Rules
-
-- BR-001: Only an account administrator can archive an order.
-
-## Acceptance Criteria
-
-### Scenario P-1: Archive a paid order
-
-Given Riya is an administrator of the account "Nordwind"
-And order "A-1001" is paid
-When Riya archives order "A-1001"
-Then "Order archived" is displayed
-And order "A-1001" is no longer in the open list
-
-### Scenario N-1: A member cannot archive
-
-Given Sam is a member of the account "Nordwind"
-When Sam tries to archive order "A-1001"
-Then "You are not allowed to do this" is displayed
-And order "A-1001" is still in the open list
-
-## Edge Cases
-
-## Security Requirements
-
-## Non-Functional Requirements
-
-## Definition of Done
-
-- [ ] Every scenario has a passing test
-- [ ] Every business rule is covered by a scenario
-```
+`/orchestrate` reads `Status`, `Story Points`, `Dependencies`, `Use Cases`, `API Operations` and `Data Entities`. It stops on a story whose `API Operations` is `Pending`.
 
 ## Phase 6: Check
 
 - [ ] Every section of the template is present; no placeholder is left
-- [ ] Every in-scope item and business rule maps to a scenario
+- [ ] Every in-scope item maps to a scenario; every business rule, edge case and security requirement names the scenarios that prove it, and they exist
+- [ ] `API Operations` and `Data Entities` are filled in; the names exist in `requirements/api` and `requirements/data-model` when the project has them
 - [ ] Each story has success and failure scenarios with concrete data
 - [ ] Ids are unique and the index links every file
 - [ ] The `story-readiness` skill returns Ready, or Ready with questions the user knows about
