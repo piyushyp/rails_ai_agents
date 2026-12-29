@@ -20,12 +20,16 @@ Use cases: requirements/use-cases
 | Part | Rule |
 |---|---|
 | Title | The first `# ` heading. Without one, the file name |
-| `Stories:` | Folder of the story files. Optional; default `requirements/user-stories` |
-| `Use cases:` | Folder of the use case files. Optional; default `requirements/use-cases` |
+| `Stories:` | Folder of the story files. Optional; default `requirements/user-stories`, else `requirements/04-stories` |
+| `Use cases:` | Folder of the use case files. Optional; default `requirements/use-cases`, else `requirements/03-usecases` |
+| `API:` | Folder of the [contracts](#api-contracts). Optional; default `requirements/api`, else `requirements/11-api-design` |
+| `Data:` | Folder of the [data model](#data-model). Optional; default `requirements/data-model`, else `requirements/07-data-model` |
 | `## Approval Gate` | Optional. When the plan has this section, its `- Status:` must be `APPROVED`, and every story not `Done` needs a pinned manifest (below) |
-| Build order | Every list line that starts with a story id, top to bottom. `1.`, `-`, `*` and `- [ ]` all count. Text after the id is ignored |
+| Build order | Every list line that starts with a story id, top to bottom. `1.`, `-`, `*` and `- [ ]` all count. Text after the id is ignored. A plan with a table whose header has `kind` and `id` is read from its rows instead; its lists are then notes |
 
-**The order of the list is the order of building.** The gateway never reorders it. Without a plan file, `/orchestrate US-003 US-001` builds those stories in that order from the default folders.
+The requirements kit's own sprint file, `requirements/04-stories/sprints/Sprint-1.md`, is such a plan. The stories, contracts and data model are read where they stand; nothing is copied for a sprint.
+
+**The order of the list or table is the order of building.** The gateway never reorders it. Without a plan file, `/orchestrate US-003 US-001` builds those stories in that order from the default folders.
 
 ## User story
 
@@ -87,7 +91,8 @@ Optional. The OpenAPI 3.1 contracts written by the requirements kit, in `require
 
 - An operation a story names must exist in the contracts.
 - `Pending` stops the plan: the story is not built before its API is designed.
-- A contract operation that no story names is a problem: nothing is specified for nothing.
+- A contract operation that no story names is a problem: nothing is specified for nothing. A story of a later sprint counts too, from its file or from `delivers:` and `calls:` in `backlog-index.md` of the stories folder.
+- The folder `history/` and a YAML file beside a JSON file of the same name are not second definitions.
 - A contract problem stops the plan like any other problem.
 
 The gateway reads one operation with `.claude/kit/kit contract <operationId>`: method, path, parameters, request body and responses, with local `$ref` values resolved. The handoff carries it under `## Contract`. The kit does not validate a response against the contract; the request spec does, see [contracts.md](contracts.md).
@@ -105,9 +110,10 @@ Optional. The data model written by the requirements kit, in `requirements/data-
 
 Story field `Data Entities`: the table or collection names the story uses, comma-separated, or `None`.
 
-- An entity a story names must exist in the data model.
+- An entity a story names must exist in the data model, by its own name or by its table name: `loan_decisions` finds the entity `LoanDecision`. A dictionary may state the table, `StaffMember (staff)`; else the Rails rule gives it.
+- An entity that stands in a diagram and in a data dictionary is one entity, shown with both texts.
 - A table with no story is not a problem: join tables and support tables are not stories' own.
-- A file without a title, a file that is not JSON, or a name defined twice is a problem.
+- A file without a title, a file that is not JSON, or a name defined twice in the same form is a problem.
 
 The gateway reads one entity with `.claude/kit/kit model <name>`: its kind, file and statement or schema. The handoff carries it under `## Data model`.
 
@@ -132,7 +138,7 @@ The Rails application runs on PostgreSQL. A document schema is checked like any 
 | `uses API operation X, which is not in requirements/api` | a story names an operation the contracts do not define |
 | `is in requirements/api/... but no story uses it` | a contract operation no story names |
 | `declares no security`, `has no maximum`, `has no schema`, `has a path parameter and no owner` | a contract operation leaves a security decision unstated (see `.claude/rules/api-security.md`) |
-| `the sprint plan lists no stories` | no list line starts with a story id |
+| `the sprint plan lists no stories` | no list line starts with a story id, and no table of the plan has one |
 
 While one problem is open, no run starts and no code is written.
 

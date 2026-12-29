@@ -756,6 +756,92 @@ class OrchestratorTest < Minitest::Test
     assert_includes out, "kind: entity"
   end
 
+  # --- the requirements as the requirements kit writes them, read where they are ---
+
+  LOAN_DIAGRAM = "@startuml\nentity Loan {\n  return_on : date\n}\nentity LoanDecision #F2F3F4 {\n  result : enum\n}\nentity \"User\\n(access)\" as User #F2F3F4\nLoan ||--o| LoanDecision\n@enduml\n"
+  LOAN_DICTIONARY = "# Lending\n\n| Entity | Attribute | Type |\n|---|---|---|\n| Loan | return_on | date |\n| LoanDecision | result | enum |\n"
+
+  def numbered_requirements(api: "archiveOrder", data: "loans, loan_decisions")
+    story("US-001", api: api, data: data)
+    FileUtils.mkdir_p(File.join(@dir, "requirements/04-stories/UC-01/v0.1.0"))
+    FileUtils.mv(File.join(@dir, "requirements/user-stories/US-001-some-title.md"), File.join(@dir, "requirements/04-stories/UC-01/v0.1.0"))
+    FileUtils.rm_rf(File.join(@dir, "requirements/user-stories"))
+    write("requirements/04-stories/UC-01/v0.1.0/US-001-some-title.manifest.yaml", "story: US-001\nstate: pinned\n")
+    write("requirements/03-usecases/UC-01-lend.md", "# UC-01: Lend\n")
+    write("requirements/11-api-design/orders.openapi.yaml", API_CONTRACT)
+    write("requirements/07-data-model/er-diagrams/lending.puml", LOAN_DIAGRAM)
+    write("requirements/07-data-model/er-diagrams/lending.md", LOAN_DICTIONARY)
+    write("requirements/04-stories/sprints/Sprint-1.md", <<~TEXT)
+      # Sprint 1
+
+      **Work in this sprint**
+
+      | kind | id | name | source UC | discipline | PRE |
+      |---|---|---|---|---|---|
+      | story | US-001 | Lend a toy | UC-01 | Full Stack | US-000 |
+
+      **Entry criteria**
+
+      - US-000 of Sprint 0 is done
+
+      ## Approval Gate
+      - Status: APPROVED
+    TEXT
+  end
+
+  def test_a_sprint_of_the_requirements_kit_is_read_where_it_stands
+    out, code = kit("stories", numbered_requirements)
+    assert_equal 0, code, out
+    assert_includes out, "plan: sound, 1 story in build order"
+  end
+
+  def test_an_entity_in_a_diagram_and_a_dictionary_is_one_and_found_by_its_table_name
+    numbered_requirements
+    out, code = kit("model", "loan_decisions")
+    assert_equal 0, code, out
+    assert_includes out, "entity: LoanDecision"
+    assert_includes out, "result : enum"
+    assert_includes out, "| LoanDecision | result | enum |"
+    write("requirements/07-data-model/er-diagrams/again.puml", LOAN_DIAGRAM)
+    assert_includes kit("model").first, "Loan is defined twice"
+  end
+
+  def test_a_diagram_alias_and_a_table_named_in_the_dictionary_lead_to_one_entity
+    write("requirements/07-data-model/staff.puml", "@startuml\nentity \"StaffMember\" as staff_member {\n  *name : string\n}\n@enduml\n")
+    write("requirements/07-data-model/staff.md", "| Entity | Attribute |\n|---|---|\n| StaffMember (staff) | name |\n| StaffMember | grade |\n")
+    assert_includes kit("model").first, "entities[1]"
+    %w[StaffMember staff_member staff].each do |name|
+      out, code = kit("model", name)
+      assert_equal 0, code, name
+      assert_includes out, "entity: StaffMember"
+      assert_includes out, "| StaffMember | grade |"
+    end
+  end
+
+  def test_table_names_follow_the_rails_rule
+    names = { "Loan" => "loans", "LoanDecision" => "loan_decisions", "Family" => "families", "Day" => "days",
+              "Address" => "addresses", "Person" => "people", "Child" => "children" }
+    names.each { |entity, table| assert_equal table, Kit::DataModel.table_name(entity) }
+  end
+
+  def test_an_operation_of_a_later_sprint_is_known_from_the_story_index
+    plan = numbered_requirements(api: "None")
+    assert_includes kit("stories", plan).first, "but no story uses it"
+    write("requirements/04-stories/backlog-index.md", "| US id | covers |\n|---|---|\n| US-009 | uses: Loan · delivers: listOrders, archiveOrder · needs: P-1 |\n")
+    out, code = kit("stories", plan)
+    assert_equal 0, code, out
+  end
+
+  def test_earlier_versions_and_the_other_form_of_a_contract_are_not_second_definitions
+    numbered_requirements
+    write("requirements/11-api-design/history/v1/orders.openapi.yaml", API_CONTRACT)
+    write("requirements/11-api-design/orders.openapi.json", JSON.generate(YAML.safe_load(API_CONTRACT)))
+    out, code = kit("contract")
+    assert_equal 0, code, out
+    assert_includes out, "archiveOrder,POST"
+    assert_includes out, "operations[1]"
+  end
+
   # --- security decisions every contract operation must state ---
 
   def test_an_operation_missing_its_security_bounds_schema_or_owner_is_named

@@ -14,7 +14,8 @@ module Kit
         operationId  one operation: id, method, path, file and summary, then its parameters, request body and
                      responses as YAML, with local $ref values resolved
         no argument  every operation: id, method, path, file
-      folder: requirements/api (*.yaml, *.yml, *.json), OpenAPI 3.1, written by the requirements kit
+      folder: requirements/api, else requirements/11-api-design (*.yaml, *.yml, *.json), OpenAPI 3.1 or 3.2,
+              written by the requirements kit
       exit: 0 shown, 1 a contract has problems or the operation is unknown, 2 usage error
       examples:
         #{BIN} contract

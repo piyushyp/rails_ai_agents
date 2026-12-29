@@ -17,8 +17,8 @@ module Kit
     GATE = /^##\s+(?:\d+\.\s+)?Approval Gate\s*$(.*?)(?=^\#{1,2}\s|\z)/m
     GATE_STATUS = /^-?\s*Status:\s*(\w+)/
     PENDING = "Pending"
-    STORIES_DIR = "requirements/user-stories"
-    USE_CASES_DIR = "requirements/use-cases"
+    INDEX = "backlog-index.md"
+    INDEXED_OPERATIONS = /\b(?:delivers|calls):\s*([^·|]+)/
 
     attr_reader :title, :plan, :stories, :problems
 
@@ -50,21 +50,42 @@ module Kit
       @plan = source.first
       text = File.read(File.expand_path(@plan, @root))
       @title = text[/^#\s+(.+)$/, 1]&.strip || File.basename(@plan, ".*")
-      @stories_dir = text[/^Stories:\s*(\S+)/i, 1] || STORIES_DIR
-      @use_cases_dir = text[/^Use cases:\s*(\S+)/i, 1] || USE_CASES_DIR
-      @api_dir = text[/^API:\s*(\S+)/i, 1] || ApiContracts::DIR
-      @data_dir = text[/^Data:\s*(\S+)/i, 1] || DataModel::DIR
+      pick_folders(text)
       gate = text[GATE, 1]
       @gate = gate && (gate[GATE_STATUS, 1] || "unreadable")
-      text.lines.filter_map { |line| line[PLAN_ITEM, 1] }
+      planned_ids(text)
+    end
+
+    # The folders the plan names, else the default ones.
+    def pick_folders(text)
+      @stories_dir = text[/^Stories:\s*(\S+)/i, 1] || Folders.pick(@root, Folders::STORIES)
+      @use_cases_dir = text[/^Use cases:\s*(\S+)/i, 1] || Folders.pick(@root, Folders::USE_CASES)
+      @api_dir = text[/^API:\s*(\S+)/i, 1] || Folders.pick(@root, Folders::API)
+      @data_dir = text[/^Data:\s*(\S+)/i, 1] || Folders.pick(@root, Folders::DATA)
+    end
+
+    # The stories in build order: the rows of the table "kind | id | ..." when the plan has one, else its list lines.
+    # With the table, lists are notes, such as which stories of another sprint are needed.
+    def planned_ids(text)
+      column = nil
+      table = false
+      ids = text.lines.filter_map do |line|
+        next column = nil unless line.start_with?("|")
+
+        cells = line.strip.delete_prefix("|").delete_suffix("|").split("|").map { |cell| cell.strip.downcase }
+        if cells.include?("kind") && cells.include?("id")
+          table = true
+          column = cells.index("id")
+          next
+        end
+        cells[column].to_s[/us-\d+/]&.upcase if column
+      end
+      table ? ids : text.lines.filter_map { |line| line[PLAN_ITEM, 1] }
     end
 
     def ids_as_plan(ids)
       @title = "Stories #{ids.join(', ')}"
-      @stories_dir = STORIES_DIR
-      @use_cases_dir = USE_CASES_DIR
-      @api_dir = ApiContracts::DIR
-      @data_dir = DataModel::DIR
+      pick_folders("")
       ids
     end
 
@@ -129,7 +150,15 @@ module Kit
     def claimed_operations
       return [] unless File.directory?(File.join(@root, @stories_dir))
 
-      Dir.glob("**/*.md", base: File.join(@root, @stories_dir)).flat_map { |path| operations_in(File.read(File.join(@root, @stories_dir, path))) }
+      Dir.glob("**/*.md", base: File.join(@root, @stories_dir)).flat_map { |path| operations_in(File.read(File.join(@root, @stories_dir, path))) } + indexed_operations
+    end
+
+    # The operations the story index gives to stories, also to those of later sprints that have no file yet.
+    def indexed_operations
+      index = File.join(@root, @stories_dir, INDEX)
+      return [] unless File.exist?(index)
+
+      File.read(index).scan(INDEXED_OPERATIONS).flatten.flat_map { |names| names.split(/[\s,]+/) }
     end
 
     # The tables or collections a story names in its "Data Entities" field: "None" or a list of names.
@@ -153,7 +182,7 @@ module Kit
       problem(story.id, "uses API operation #{id}, which is not in #{@api_dir}") unless @contracts.find(id)
     end
 
-    # Every contract operation must be used by some story, so nothing is specified for nothing.
+    # Every contract operation must be used by some story, of this sprint or a later one, so nothing is specified for nothing.
     def check_unclaimed
       claimed = claimed_operations
       @contracts.operations.each do |operation|

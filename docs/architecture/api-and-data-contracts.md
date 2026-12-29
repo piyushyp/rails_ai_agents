@@ -14,7 +14,7 @@ The requirements kit (`requirement_engg_ai_agents`) designs three things before 
 
 rails_ai_agents does not design them. It checks that every story uses only what was designed, and it hands each agent the part of the design its task needs. The files are copied into the repository (or the folder is shared) so that the sprint plan, the stories and the design are checked together by one command, `kit stories`.
 
-The folder can differ per sprint: a sprint plan names another folder with `API:` or `Data:`.
+The folder can differ per sprint: a sprint plan names another folder with `API:` or `Data:`. Without that, the kit also finds the numbered folders the requirements kit writes (`requirements/11-api-design`, `requirements/07-data-model`, `requirements/04-stories`, `requirements/03-usecases`) and reads them where they stand. A story refers to its operations by operationId and to its entities by table name, and nothing is copied per story or per sprint.
 
 ## 2. Why it is needed
 
@@ -126,7 +126,7 @@ responses:
 
 **What the kit reads.** `*.sql`: each `CREATE TABLE` (with or without `IF NOT EXISTS`, quoted or not). The entity is the table name; the statement is shown as written. `*.schema.json`: the file's `title` names the collection; the schema is shown pretty-printed.
 
-**Checks, in `kit stories`:** every entity a story names exists; a `.schema.json` with no title or that is not JSON is a problem; a name defined twice is a problem.
+**Checks, in `kit stories`:** every entity a story names exists; a `.schema.json` with no title or that is not JSON is a problem; a name defined twice in the same form is a problem. An entity in a diagram and in a data dictionary is one entity, and `loans` finds the entity `Loan`.
 
 **Not checked, on purpose:** a table with no story. Join tables and support tables are not any one story's; reporting them would fail every plan.
 
@@ -147,7 +147,7 @@ The agent then writes its request spec against the contract's status codes and b
 
 ## 7. How it is verified
 
-- The kit's tests: `ruby .claude/kit/test/orchestrator_test.rb` (65 runs) covers a story that names an existing operation, an operation no contract defines, a contract operation no story uses, a malformed contract, the `contract` command with `$ref` resolved, the sprint plan's own `API:` folder, a story naming an unknown entity, a document without a title, a duplicate table, and the `model` command.
+- The kit's tests: `ruby .claude/kit/test/orchestrator_test.rb` (71 runs) covers a story that names an existing operation, an operation no contract defines, a contract operation no story uses, a malformed contract, the `contract` command with `$ref` resolved, the sprint plan's own `API:` folder, a story naming an unknown entity, a document without a title, a duplicate table, and the `model` command.
 - `ruby .claude/kit/test/kit_test.rb` (22 runs) covers the kit's home listing.
 - Nothing here runs a live database or a live server. The design and the implementation meet only through the request spec and the migration.
 

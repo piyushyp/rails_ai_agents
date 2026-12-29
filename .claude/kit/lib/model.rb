@@ -10,9 +10,11 @@ module Kit
 
     HELP = <<~TEXT
       usage: #{BIN} model [entity]
-        entity       one table or collection: kind, file, then its CREATE TABLE statement or its JSON Schema
+        entity       one table, entity or collection: kind, file, then its text in the design; an entity is also
+                     found by its table name (loans finds Loan)
         no argument  every entity: name, kind, file
-      folder: requirements/data-model; *.sql (PostgreSQL CREATE TABLE) and *.schema.json (JSON Schema, title = collection)
+      folder: requirements/data-model, else requirements/07-data-model; *.sql (PostgreSQL CREATE TABLE), *.md
+              (data dictionary), *.puml (entity diagram) and *.schema.json (JSON Schema, title = collection)
       exit: 0 shown, 1 a file has problems or the entity is unknown, 2 usage error
       examples:
         #{BIN} model

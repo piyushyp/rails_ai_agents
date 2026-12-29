@@ -5,6 +5,7 @@ require "json"
 require "pathname"
 require "time"
 require "yaml"
+require_relative "folders"
 
 module Kit
   # The API contracts in requirements/api, written by the requirements kit and implemented here.
@@ -14,8 +15,10 @@ module Kit
   # A $ref may point into another file of the folder: "_shared.openapi.yaml#/components/...".
   # Reads the files only: no network, no code generation. It checks the structure this kit depends on, and the
   # security decisions every operation must state (see operation_problems), not the whole schema of any version.
+  # Not checked: the folder history/, which keeps earlier versions, and a YAML file beside a JSON file of the same
+  # name, which is the same contract in its other form.
   class ApiContracts
-    DIR = "requirements/api"
+    HISTORY = "history/"
     METHODS = %w[get put post delete patch head options trace].freeze
     FILE = /\.(ya?ml|json|md)\z/
     VERSION = /\A3\.[12]\.\d+\z/
@@ -26,9 +29,9 @@ module Kit
 
     attr_reader :dir, :problems
 
-    def initialize(root:, dir: DIR)
+    def initialize(root:, dir: nil)
       @root = root
-      @dir = dir
+      @dir = dir || Folders.pick(root, Folders::API)
       @problems = []
       @operations = {}
       @documents = {}
@@ -58,6 +61,7 @@ module Kit
       return unless exists?
 
       Dir.glob("**/*", base: File.join(@root, @dir)).sort.each do |path|
+        next if path.start_with?(HISTORY)
         next unless path.match?(FILE) && File.file?(File.join(@root, @dir, path))
 
         load_file(File.join(@dir, path))
@@ -79,7 +83,7 @@ module Kit
       return problem(path, "is not valid YAML or JSON: #{error}") if error
 
       @documents[path] = doc
-      check_document(path, doc)
+      check_document(path, doc) unless path.match?(/\.ya?ml\z/) && File.exist?(full.sub(/\.ya?ml\z/, ".json"))
     end
 
     # The API blocks of a Markdown tech spec, each parsed on its own.
