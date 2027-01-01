@@ -48,7 +48,7 @@ package "Rules, skills and config" as rules {
 package "Vendors (.claude/vendors.yaml)" as vend {
   component "vendors.yaml\nuse, ref, enable, off" as vy #FCF3CF
   component "vendors.rb\nstatus, sync, check" as vr #FCF3CF
-  component "Clones (.claude/vendors)\naxi, rails_best_practices,\nuipro, xias, unslop" as vc #FCF3CF
+  component "Clones (.claude/vendors)\naxi, rails_best_practices,\ncloudflare_security_audit,\nuipro, xias, unslop" as vc #FCF3CF
   component "Linked skills\n.claude/skills/vendor--*\nmain session loads by description" as vs #FCF3CF
 }
 

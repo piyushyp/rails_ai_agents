@@ -385,6 +385,7 @@ Third-party material the kit uses, pinned to a full commit in `.claude/vendors.y
 |---|---|
 | [axi](https://github.com/kunchenguid/axi) | Ten principles for scripts and tools that agents run (compact output, small default fields, truncation, totals, clear empty states, structured errors, no prompts). Applied when planning, writing and reviewing rake tasks, scripts, hooks, CLIs and MCP tools, so their output costs fewer tokens and needs fewer follow-up calls |
 | [rails_best_practices](https://github.com/flyerhzm/rails_best_practices) | The description of each Rails practice it checks (models, controllers, views, routes, mailers, migrations). Read when planning and reviewing such code and when a warning needs explaining. The checks themselves run from the gem in the application; see [Rails best practices](#rails-best-practices) |
+| [security-audit-skill](https://github.com/cloudflare/security-audit-skill) (Cloudflare) | The review method for a change, the attack classes, the Rails defaults and topic checklists (authentication, data isolation, browser, AI), and the threat model format. Read only by the kit's `security-audit` skill. Documents only; its scripts are not used |
 
 Needs `git` and `ruby` on the PATH. Without network access the clone fails, the session continues, and the kit works as before.
 

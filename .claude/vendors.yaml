@@ -52,6 +52,25 @@ vendors:
       - {mode: tandem, stage: implement, read: lib/rails_best_practices/reviews/, when: "a rails_best_practices warning needs explaining; read the review file named after the practice"}
       - {mode: tandem, stage: review, read: README.md, when: "the diff touches app/, config/routes.rb or db/"}
 
+  # Documents only: its scripts are not checked out. Its own skill is also called security-audit, so it is
+  # never linked; the kit's security-audit skill reads these files ("Vendor Method" in its SKILL.md).
+  cloudflare_security_audit:
+    url: https://github.com/cloudflare/security-audit-skill.git
+    ref: "ff8913ca900023b4b50b7d0db54fb9c321d7d29f"
+    paths:
+      - /LICENSE
+      - /skills/security-audit/ATTACK-CLASSES.md
+      - /skills/security-audit/FRAMEWORK-DEFAULTS.md
+      - /skills/security-audit/WEB-PROTOCOL-AND-AUTH.md
+      - /skills/security-audit/DATA-ISOLATION-AND-LIFECYCLE.md
+      - /skills/security-audit/CLIENT-SIDE.md
+      - /skills/security-audit/AI-AND-LLM.md
+      - /skills/security-audit/THREAT-MODEL.md
+      - /skills/security-audit/diff-review/instructions.host.md
+    use:
+      - {mode: tandem, stage: review, read: skills/security-audit/diff-review/instructions.host.md, when: "the security-audit skill reviews a story or a diff; the skill reads it, no other agent does"}
+      - {mode: tandem, stage: review, read: skills/security-audit/ATTACK-CLASSES.md, when: "the security-audit skill runs; the skill reads it and the topic files it names, no other agent does"}
+
 skills:
   uipro:
     url: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git

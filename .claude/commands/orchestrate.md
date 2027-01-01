@@ -146,11 +146,12 @@ Tasks marked parallel (`parallel: true` in `kit run status <id>`) may be handed 
 When every task is done:
 
 1. Reviews, started together: the `code-review` skill and the `security-audit` skill on the story's changes, after `.claude/kit/kit security` on the same files (its findings go to `security-audit`, which traces each input from source to sink by its "Secure Code Review Method"; the development standard is `.claude/rules/secure-coding.md`); `kit check` already runs Brakeman and bundler-audit when the application has them; `database-reviewer` when the story added or changed a migration.
-2. A critical or high finding becomes a new task of this story: add it as a line to `tasks.md`, read the tasks again (`kit run tasks`), and work it by 5.3. Other findings go into the final report.
-3. `/sdd:validate` against the story's spec. Check its result against the linked use cases: every flow step the story claims must be shown built.
-4. `.claude/kit/kit check` on the whole suite.
-5. All of it passes: `.claude/kit/kit run story <id> done --note "<one line: reviews, validation>"`, and set the `Status` field of the story file to `Done`. Change nothing else in that file.
-6. Validation fails and cannot be fixed by 5.3: leave the story `building`, say what is missing, and ask the user.
+2. Second check of each critical or high finding of `security-audit`, before it becomes a task: start one fresh `Explore` agent (model `opus`) for all of them together, never the reviewer that found them. Give it the findings and this brief: "Try to disprove each finding. Read every step of its path in the code. Look for a control that already covers it (`before_action`, `policy_scope`, a constraint, a validation), for an attacker who may do this anyway, and for a path that cannot be reached. Answer per finding: `holds`, `disproved` or `unclear`, with file:line and, if it is off, the right severity. Change nothing." `holds` and `unclear` go on to the next point with the severity it gives; `disproved` goes into the final report with its reason. If the check cannot run, treat every finding as `unclear`.
+3. A critical or high finding becomes a new task of this story: add it as a line to `tasks.md`, read the tasks again (`kit run tasks`), and work it by 5.3. Other findings go into the final report.
+4. `/sdd:validate` against the story's spec. Check its result against the linked use cases: every flow step the story claims must be shown built.
+5. `.claude/kit/kit check` on the whole suite.
+6. All of it passes: `.claude/kit/kit run story <id> done --note "<one line: reviews, validation>"`, and set the `Status` field of the story file to `Done`. Change nothing else in that file.
+7. Validation fails and cannot be fixed by 5.3: leave the story `building`, say what is missing, and ask the user.
 
 ## Step 6: Report
 

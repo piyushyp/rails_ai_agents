@@ -32,6 +32,7 @@ The vendor entries use three stages: `plan`, `implement` and `review`. The kit's
 | --- | --- | --- | --- | --- |
 | axi | tandem | A task adds or changes a script, rake task, hook, CLI or MCP tool: read `SKILL.md` | Writing the output, errors, flags or exit codes of such a tool | The diff touches such a tool |
 | rails_best_practices | tandem | The feature adds or changes models, controllers, views, routes, mailers or migrations: read `README.md` | A warning needs explaining: read the review file named after its practice | The diff touches `app/`, routes or `db/`: read `README.md` |
+| cloudflare_security_audit | tandem | none | none | `security-audit` runs: it reads the review method, the attack classes and the topic files that fit the code. No other agent reads them |
 | ui-ux-pro-max, ui-styling | inject | Any screen is designed or styled | Any screen is built, styled or restyled | A screen is reviewed for layout, colour and type |
 | ux-ui-agent (xias) | inject | Any screen is designed: `design-doctrine` first, then `design-screen` | Building: `design-component`, `design-code`, `design-tokens`, `ux-writing` for copy, `data-dashboard` for dense screens | `design-review`, `a11y-audit`, `design-qa`, `performance` |
 | unslop-anything | inject | A new screen is planned against generic patterns | A screen or text is written or changed | A screen or text looks generic or machine-made |
@@ -87,6 +88,7 @@ The gateway takes its vendor files from code, not from memory:
 
 What remains by design or still open:
 
+- `cloudflare_security_audit` is not in the map. `security-audit` is its only reader and names the files itself (section Vendor Method of its `SKILL.md`), so the lint and refactoring agents never load them. Only documents are checked out: its audit scripts, baseline and CI gate are not part of the kit.
 - An agent cannot invoke a vendor skill, because no agent has the Skill tool. It reads the skill's `SKILL.md` by path, as the handoff names it.
 - The `/sdd:*` and `/sdd-change:*` commands do not call `kit run guidance` themselves. Run inside `/orchestrate`, the gateway passes the files in their inputs. Run on their own, they get no vendor guidance.
 - The map matches words and paths. A story whose text uses none of the map's words gets no vendor file for that stage. Keep the words in `routing.md` current.

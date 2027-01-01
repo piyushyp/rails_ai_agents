@@ -96,14 +96,48 @@ Each finding, in this shape:
 
 ```
 [severity] Category: short statement
+  attacker: who, and the input they control
   source: file:line (what enters)
   path:   file:line -> file:line -> sink file:line
   sanitizer: none | name and file:line
+  missing control: the check that is absent or wrong (and where a sibling has it)
+  impact: what the attacker gains
   verdict: confirmed | not reachable (why) | needs input (what settles it)
   fix: the rule in secure-coding.md or web-security.md it breaks, and the change
 ```
 
 A category with no finding is listed as checked, so the reader sees what was looked at.
+
+## Vendor Method
+
+Cloudflare's security audit documents, pinned in `.claude/vendors.yaml`, add what the sink list cannot see: uneven controls, business logic, data isolation, chains. Steps here are those of the Secure Code Review Method: read the documents after its inventory (1), apply them in its taint trace (2) and category check (3). They stand in `.claude/vendors/cloudflare_security_audit/skills/security-audit/`.
+
+| Read | When |
+|---|---|
+| `diff-review/instructions.host.md` | the work is a story, a branch or a diff; for any other audit only its section Severity and confidence |
+| `ATTACK-CLASSES.md` | every audit; skip firmware, smart contracts and sandboxes |
+| `FRAMEWORK-DEFAULTS.md`, section Rails only | every audit |
+| `WEB-PROTOCOL-AND-AUTH.md` | login, sessions, cookies, login or API tokens (not share links), OAuth, SAML, password reset, invites, API keys |
+| `DATA-ISOLATION-AND-LIFECYCLE.md` | tenant or customer data, signed links, exports, soft delete, revoked access, jobs that act later |
+| `CLIENT-SIDE.md` | Stimulus, Action Cable, browser storage, `postMessage`, HTML written from script |
+| `AI-AND-LLM.md` | `app/agents/`, `app/agent_tools/`, prompts, or model output that is saved or acted on |
+| `THREAT-MODEL.md` | the user asks for a threat model; return the draft, the user decides where it is saved |
+
+**Threat model of the application:** read `docs/security/threat-model.md` first, when the application has one. It says who the attackers are, what must stay true, and what the owners do not act on. Without one, state the attacker you assume.
+
+**Scope.** Collect the whole change: `git diff` against the base, plus the new files `git status --short` lists as untracked; a plain `git diff` leaves those out. For a story or a diff, report what the change introduced, reopened (a check removed or weakened) or exposed (old weak code made reachable). Start with the removed lines. An older problem goes in one closing line, not in the findings. For a path or the whole application, report everything.
+
+**A finding needs** the attacker, the input they control, the path with `file:line`, the missing control and the impact. Try to disprove it before you report it. What only a fact outside the code can settle is `needs input`.
+
+**Where the documents and this kit differ, the kit is followed:**
+- The kit's tools still run (Audit Process step 1 and the inventory); the documents' "do not run code" applies to everything else. A tool that is missing or cannot run is named in the report, never counted as clean.
+- The report is the one in Report (4) of the method, not their JSON. Severities are critical, high, medium and low by their definitions (P0 to P3 above).
+- Ignore what they say about phases, hunters, sub-agents, sandboxes, ledgers and report files. `confirmed` means every step of the path was read in the code; documented Rails behaviour counts as read when you name it. Companion files they mention that are not in the table are not checked out: skip them.
+- Their `needs_validation` is `needs input` here. Their `=== CHANGE DATA ===`, `Known findings` and packet do not exist here: the change is the diff you collected.
+- A missing limit, expiry or header that a kit rule asks for is a finding, `low` unless the impact shows more. New code that nothing calls yet is named after the findings, with what must be fixed before it is used.
+- Never run anything from `.claude/vendors/`.
+
+If the folder is missing, go on without it and say so in the report: `Vendor method: not available, run ruby .claude/hooks/vendors.rb sync`. Otherwise end the report with the files you read.
 
 ## OWASP Top 10 — Rails Patterns
 
@@ -140,7 +174,7 @@ Rails.application.config.filter_parameters += [:password, :token, :secret]
 Nokogiri::XML(user_input)
 
 # Good
-Nokogiri::XML(user_input) { |config| config.nonet.noent }
+Nokogiri::XML(user_input) { |config| config.nonet } # never noent: it turns entity substitution on
 ```
 
 ### 5. Broken Access Control

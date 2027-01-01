@@ -138,4 +138,16 @@ class VendorsTest < Minitest::Test
     assert_empty links
     assert File.directory?(File.join(framework, "approve-stage"))
   end
+
+  # The security-audit skill names its vendor files itself, outside the stage map: each one must be checked out.
+  def test_the_files_the_security_audit_skill_names_are_checked_out
+    kit = File.expand_path("../..", __dir__)
+    spec = YAML.safe_load_file(File.join(kit, "vendors.yaml"))["vendors"]["cloudflare_security_audit"]
+    section = File.read(File.join(kit, "skills/security-audit/SKILL.md"))[/^## Vendor Method\n.*?(?=^## )/m]
+    named = section.scan(/^\| `([^`]+\.md)`/).flatten
+    refute_empty named
+    checked_out = spec["paths"].map { |path| path.delete_prefix("/skills/security-audit/") }
+    assert_equal [], named - checked_out
+    assert_equal [], spec["paths"].reject { |path| path.end_with?(".md", "/LICENSE") }, "documents only, no scripts"
+  end
 end
