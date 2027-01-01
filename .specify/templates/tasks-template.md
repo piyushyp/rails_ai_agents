@@ -26,6 +26,7 @@ description: "Task list template for feature implementation"
 - **Services**: `app/services/`
 - **Jobs**: `app/jobs/`
 - **Mailers**: `app/mailers/`
+- **AI agents (Active Agent)**: `app/agents/`, prompts in `app/views/agents/`
 - **Stimulus**: `app/javascript/controllers/`
 - **Migrations**: `db/migrate/`
 - **Config**: `config/initializers/`, `config/routes.rb`

@@ -989,6 +989,18 @@ class OrchestratorTest < Minitest::Test
     assert_equal "model-agent", Kit::Routing.rows("Table").find { |target, _| target == "app/models/**/*" }.last
   end
 
+  def test_active_agent_files_go_to_the_active_agent
+    agent_for = lambda do |file|
+      Kit::Routing.rows("Table").find { |target, _| Kit::Routing.matches?(target, [file], "") }&.last
+    end
+
+    %w[app/agents/submission_triage_agent.rb app/agents/admin/report_agent.rb app/agent_tools/entity_tools.rb
+       app/views/agents/submission_triage/classify.text.erb].each { |file| assert_equal "active-agent", agent_for.(file), file }
+    assert_equal "rspec-agent", agent_for.("spec/agents/submission_triage_agent_spec.rb")
+    assert_equal "mailer-agent", agent_for.("app/views/agent_mailer/created.html.erb")
+    assert_nil agent_for.("app/views/agents/index.html.erb"), "pages of an ordinary AgentsController"
+  end
+
   # --- run: status of one story, report ---
 
   def test_status_of_one_story_lists_its_tasks

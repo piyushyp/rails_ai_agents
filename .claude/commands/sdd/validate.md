@@ -72,6 +72,7 @@ For each **Key Entity** in the spec, check file existence using Rails naming con
 | `User` (with authorization) | `app/policies/user_policy.rb`, `spec/policies/user_policy_spec.rb` |
 | `User` (with background job) | `app/jobs/*user*_job.rb` |
 | `User` (with email) | `app/mailers/*user*_mailer.rb` |
+| `User` (with a model-generated answer) | `app/agents/*user*_agent.rb` |
 
 For each **Functional Requirement**, infer expected files from the verb + entity:
 - "System MUST validate email" → look for `validates :email` in the entity's model

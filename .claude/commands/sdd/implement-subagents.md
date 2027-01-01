@@ -134,6 +134,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    | `app/components/*` | `viewcomponent-agent` |
    | `app/jobs/*` | `job-agent` |
    | `app/mailers/*` | `mailer-agent` |
+   | `app/agents/*`, `app/agent_tools/*`, `app/views/agents/*/*` (Active Agent) | `active-agent` |
    | `app/javascript/controllers/*` (Stimulus) | `stimulus-agent` |
    | Turbo Frames/Streams tasks | `turbo-agent` |
    | View styling / Tailwind tasks | `tailwind-agent` |

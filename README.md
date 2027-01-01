@@ -1,6 +1,6 @@
 # Rails AI Agents
 
-A production-ready Claude Code setup for Ruby on Rails development: **19 specialized agents**, **33 slash commands** (including the [SDD kit](#spec-driven-development-sdd-kit) and the [`/orchestrate` gateway](#orchestrator-orchestrate)), **37 skills**, **20 rules** (15 path-scoped + 5 always-on), **1 MCP**, and **6 lifecycle hooks**. Drop it into your project and your AI assistant instantly knows Rails conventions, TDD workflows, and production patterns.
+A production-ready Claude Code setup for Ruby on Rails development: **20 specialized agents**, **33 slash commands** (including the [SDD kit](#spec-driven-development-sdd-kit) and the [`/orchestrate` gateway](#orchestrator-orchestrate)), **37 skills**, **21 rules** (16 path-scoped + 5 always-on), **1 MCP**, and **6 lifecycle hooks**. Drop it into your project and your AI assistant instantly knows Rails conventions, TDD workflows, and production patterns.
 
 Also includes:
 - [`/orchestrate`](#orchestrator-orchestrate) — one gateway that builds the user stories of a sprint plan in the given order, with the agents working in tandem.
@@ -12,6 +12,7 @@ Also includes:
 
 ## Latest Updates
 
+- `active-agent` writes AI features with the [activeagent](https://github.com/activeagents/activeagent) gem: agents in `app/agents/`, prompt templates, structured output, tools, previews and specs without real model calls.
 - Security and quality checks added to the existing agents, drawn from the audit checklists. No new agents.
 - Vendor pinning in `.claude/vendors.yaml`, with `sync` and `check` commands and a route that sends UI work to its own agent.
 - `/orchestrate` gateway for sprint plans, with kit commands for stories and run state.
@@ -57,7 +58,7 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 
 ### Agents (`.claude/agents/`)
 
-19 specialist agents, each with `permissionMode: acceptEdits`, `memory: project`, `maxTurns` limits, and WHEN/WHEN NOT descriptions for auto-delegation.
+20 specialist agents, each with `permissionMode: acceptEdits`, `memory: project`, `maxTurns` limits, and WHEN/WHEN NOT descriptions for auto-delegation.
 
 | Agent | Domain | Model |
 |---|---|---|
@@ -72,6 +73,7 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 | `viewcomponent-agent` | Reusable, tested UI components | sonnet |
 | `job-agent` | Background jobs with Solid Queue | sonnet |
 | `mailer-agent` | ActionMailer with previews and templates | sonnet |
+| `active-agent` | AI features with the [activeagent](https://github.com/activeagents/activeagent) gem: prompts, structured output, tools | sonnet |
 | `turbo-agent` | Turbo Frames, Streams, Drive | sonnet |
 | `stimulus-agent` | Stimulus controllers | sonnet |
 | `tailwind-agent` | Tailwind CSS styling | sonnet |
@@ -160,9 +162,9 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 
 ### Rules (`.claude/rules/`)
 
-20 rules: 15 path-scoped (auto-load when Claude works on matching files) and 5 always-on.
+21 rules: 16 path-scoped (auto-load when Claude works on matching files) and 5 always-on.
 
-#### Path-scoped (15)
+#### Path-scoped (16)
 
 | Rule | Scoped to |
 |---|---|
@@ -173,6 +175,7 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 | `policies.md` | `app/policies/**`, `spec/policies/**` |
 | `jobs.md` | `app/jobs/**`, `spec/jobs/**` |
 | `mailers.md` | `app/mailers/**`, `spec/mailers/**` |
+| `agents.md` | `app/agents/**`, `app/agent_tools/**`, `app/views/agents/**`, `config/active_agent.yml`, `spec/agents/**`, `spec/evals/**` |
 | `migrations.md` | `db/migrate/**`, `db/schema.rb` |
 | `views.md` | `app/views/**`, `app/components/**`, `app/presenters/**` |
 | `testing.md` | `spec/**` |

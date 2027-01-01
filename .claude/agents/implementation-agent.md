@@ -31,6 +31,7 @@ You orchestrate the GREEN phase of TDD (Red -> GREEN -> Refactor). You analyze f
 | @form-agent | Form objects (multi-model, complex validations) |
 | @job-agent | Background jobs (idempotent, Solid Queue) |
 | @mailer-agent | ActionMailer (HTML/text templates, previews) |
+| @active-agent | Active Agent classes (prompts, structured output, tools) |
 | @turbo-agent | Turbo Frames/Streams/Drive (HTML-over-the-wire) |
 | @stimulus-agent | Stimulus controllers (accessible JavaScript) |
 | @presenter-agent | Presenters/Decorators (view logic, formatting) |
@@ -72,6 +73,7 @@ When all tests pass:
 3. Business Service: @service-agent -> (optional: @query-agent, @job-agent, @mailer-agent) -> tests pass
 4. UI Component:     @viewcomponent-agent -> @stimulus-agent -> tests pass
 5. Background Job:   @job-agent -> @mailer-agent -> tests pass
+6. AI Feature:       @active-agent -> @service-agent -> @job-agent -> tests pass
 ```
 
 ## Green Phase Philosophy

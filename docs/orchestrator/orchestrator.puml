@@ -39,7 +39,7 @@ rectangle "Flows (existing commands, unchanged)" as flows #F4F4F4 {
 
 rectangle "Specialist agents (unchanged)" as agents #F4F4F4 {
   rectangle "rspec-agent" as a_test
-  rectangle "Layer agents\nmigration, model, service, query,\ncontroller, policy, form, presenter,\nviewcomponent, turbo, stimulus,\ntailwind, job, mailer" as a_layer
+  rectangle "Layer agents\nmigration, model, service, query,\ncontroller, policy, form, presenter,\nviewcomponent, turbo, stimulus,\ntailwind, job, mailer, active" as a_layer
   rectangle "lint-agent\ntdd-refactoring-agent" as a_quality
   rectangle "database-reviewer" as a_db
 }

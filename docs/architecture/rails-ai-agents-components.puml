@@ -31,10 +31,10 @@ package "Kit CLI (.claude/kit)" as kit {
   component "specs.rb, check.rb, practices.rb\nRSpec, RuboCop, practices gates" as checks #D4EFDF
 }
 
-package "Agents (.claude/agents, 19)" as agents {
+package "Agents (.claude/agents, 20)" as agents {
   component "Quality\nrspec-agent, lint-agent,\ntdd-refactoring-agent, database-reviewer" as aq #D7BDE2
   component "Domain\nmodel, service, query, policy,\nform, presenter" as ad #D7BDE2
-  component "Web and jobs\ncontroller, viewcomponent, stimulus,\nturbo, tailwind, mailer, job" as aw #D7BDE2
+  component "Web and jobs\ncontroller, viewcomponent, stimulus,\nturbo, tailwind, mailer, job, active" as aw #D7BDE2
   component "Data\nmigration-agent" as am #D7BDE2
   component "implementation-agent\nnot used by the gateway" as ai #D7BDE2
 }

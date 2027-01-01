@@ -26,6 +26,9 @@ The one table `/orchestrate` routes by. `.claude/kit/kit run tasks` reads it and
 | `app/jobs/**/*` | `job-agent` |
 | `app/mailers/**/*` | `mailer-agent` |
 | `app/views/*_mailer/**/*` | `mailer-agent` |
+| `app/agents/**/*` | `active-agent` |
+| `app/agent_tools/**/*` | `active-agent` |
+| `app/views/agents/*/**/*` | `active-agent` |
 | `app/javascript/controllers/**/*` | `stimulus-agent` |
 | word: Turbo | `turbo-agent` |
 | word: Tailwind | `tailwind-agent` |

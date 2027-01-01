@@ -53,7 +53,7 @@ Which agent may be handed which vendor material:
 | Agent | Vendor material it may be handed | When |
 | --- | --- | --- |
 | `rspec-agent` | none | Writes the spec; the spec is the contract |
-| `model-agent`, `service-agent`, `query-agent`, `policy-agent`, `controller-agent`, `form-agent`, `presenter-agent`, `job-agent`, `mailer-agent`, `migration-agent` | rails_best_practices review file or `README.md` | A task's files match the rails_best_practices plan or review rows |
+| `model-agent`, `service-agent`, `query-agent`, `policy-agent`, `controller-agent`, `form-agent`, `presenter-agent`, `job-agent`, `mailer-agent`, `active-agent`, `migration-agent` | rails_best_practices review file or `README.md` | A task's files match the rails_best_practices plan or review rows |
 | `viewcomponent-agent`, `tailwind-agent` | ux-ui-agent `design-doctrine` and `design-component` or `design-code`; ui-styling `SKILL.md` | Any ERB or component work |
 | `stimulus-agent`, `turbo-agent` | ux-ui-agent `design-doctrine` only when the change alters what the user sees | Interaction and screen-state work |
 | `lint-agent` | rails_best_practices review file for the warning it is fixing | CLEAN step, when a warning must be explained |

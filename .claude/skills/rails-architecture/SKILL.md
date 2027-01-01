@@ -28,6 +28,7 @@ Where should this code go?
 +- Async/background work?         -> Job (@job-agent, /solid-queue-setup skill)
 +- Complex form (multi-model)?    -> Form Object (@form-agent)
 +- Transactional email?           -> Mailer (@mailer-agent)
++- Language model call?           -> Active Agent (@active-agent)
 +- Real-time/WebSocket?           -> Channel (/action-cable-patterns skill)
 +- Data validation only?          -> Model (@model-agent)
 +- HTTP request/response only?    -> Controller (@controller-agent)
@@ -47,6 +48,7 @@ Where should this code go?
 | **Job** | Async processing | HTTP, display logic |
 | **Form** | Complex form handling | Persistence logic |
 | **Mailer** | Email composition | Business logic |
+| **Agent** (`app/agents`) | Prompt, tools, model call | Persistence, business logic |
 | **Channel** | WebSocket communication | Business logic |
 
 ## When NOT to Abstract
@@ -147,6 +149,7 @@ end
 7. **Component** - Build reusable UI (@viewcomponent-agent)
 8. **Mailer** - Add transactional emails (@mailer-agent)
 9. **Job** - Add background processing (@job-agent)
+10. **Agent** - Add language model features (@active-agent)
 
 ## References
 

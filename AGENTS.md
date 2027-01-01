@@ -26,6 +26,7 @@ app/
   components/      # ViewComponents (reusable UI with tests).
   jobs/            # Background jobs (Solid Queue). Must be idempotent.
   mailers/         # Email delivery. Always HTML + text templates.
+  agents/          # Language model calls (Active Agent gem, optional). Prompts in views/agents/.
 ```
 
 ## Key Commands
@@ -77,5 +78,6 @@ See @docs/rails-development-principles.md for the complete development principle
 | Query | Namespaced + `Query` | `Entities::SearchQuery` |
 | Policy | Singular + `Policy` | `EntityPolicy` |
 | Job | Descriptive + `Job` | `ProcessPaymentJob` |
+| Agent (Active Agent) | Descriptive + `Agent` | `SubmissionTriageAgent` |
 | Presenter | Singular + `Presenter` | `EntityPresenter` |
 | Form | Descriptive + `Form` | `EntityRegistrationForm` |

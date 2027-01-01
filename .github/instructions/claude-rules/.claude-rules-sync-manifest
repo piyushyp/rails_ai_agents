@@ -1,4 +1,6 @@
+agents
 anti-patterns
+api-security
 caveman
 cli-tools
 cli
@@ -11,7 +13,9 @@ policies
 principles
 queries
 rails-best-practices
+secure-coding
 services
 testing
 vendors
 views
+web-security
