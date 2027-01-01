@@ -15,7 +15,7 @@
           },
           {
             "type": "command",
-            "command": "command -v ruby >/dev/null 2>&1 && ruby \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/vendors.rb\" sync || true",
+            "command": "command -v ruby >/dev/null 2>&1 && ruby \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/vendors.rb\" session || true",
             "timeout": 120,
             "statusMessage": "Syncing vendors..."
           }

@@ -7,10 +7,14 @@
 #   ruby .claude/hooks/vendors.rb sync       clone what is missing, move to the pinned commit when it changed,
 #                                            link the enabled skills, remove links no longer enabled
 #   ruby .claude/hooks/vendors.rb check      like status, without network or changes; exit 1 on anything off
+#   ruby .claude/hooks/vendors.rb session    sync for the SessionStart hook: the same lists for Claude and, when
+#                                            something failed, one line for the person; always exit 0
 #
 # Exit codes: 0 ok, 1 something missing, failed, not linked, stale or wrong, 2 usage error.
-# Rules: .claude/rules/vendors.md. Entries: .claude/vendors.yaml. The SessionStart hook runs sync.
+# Rules: .claude/rules/vendors.md. Entries: .claude/vendors.yaml.
 
+require "json"
+require "stringio"
 require "yaml"
 require "open3"
 require "fileutils"
@@ -424,4 +428,48 @@ class Vendors
   end
 end
 
-exit Vendors.new.run(ARGV) if $PROGRAM_NAME == __FILE__
+# The SessionStart hook. Plain output reaches Claude only, so a failure is sent as JSON: `systemMessage` is for
+# the person, `additionalContext` keeps the lists for Claude. Never fails the session.
+class VendorsSession
+  def initialize(root: File.expand_path("..", __dir__), out: $stdout)
+    @root = root
+    @out = out
+  end
+
+  def run
+    buffer = StringIO.new
+    begin
+      wrong = Vendors.new(root: @root, out: buffer).run(["sync"]).zero? ? nil : cause(buffer.string.lines(chomp: true))
+    rescue StandardError => e
+      wrong = "sync stopped: #{e.message.lines.first.to_s.chomp}"
+    end
+    @out.puts wrong ? warning(wrong, buffer.string) : buffer.string
+    0
+  end
+
+  private
+
+  def cause(lines)
+    failed = lines.grep(/\A  [^,]+,(?:reference|skills),\h+,failed,/).map { |line| line.strip.split(",").first }
+    return "not downloaded or updated: #{failed.join(', ')} (network, access or pinned commit)" unless failed.empty?
+
+    error = lines.grep(/\Aerror: /).first
+    return error.delete_prefix("error: ") if error
+
+    start = lines.index { |line| line.start_with?("problems[") }
+    return "a vendor has local edits" unless start
+
+    problems = lines.drop(start + 1).take_while { |line| line.start_with?("  ") }
+    "#{problems.first.strip.delete_prefix('"').delete_suffix('"')}#{" (and #{problems.size - 1} more)" if problems.size > 1}"
+  end
+
+  def warning(wrong, lists)
+    message = "Vendors: #{wrong}. The kit works without them. Details: ruby .claude/hooks/vendors.rb sync"
+    JSON.generate(
+      "systemMessage" => message,
+      "hookSpecificOutput" => { "hookEventName" => "SessionStart", "additionalContext" => "#{message}\n#{lists}" }
+    )
+  end
+end
+
+exit(ARGV == ["session"] ? VendorsSession.new.run : Vendors.new.run(ARGV)) if $PROGRAM_NAME == __FILE__

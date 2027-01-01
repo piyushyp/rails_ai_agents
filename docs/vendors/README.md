@@ -101,7 +101,7 @@ What remains by design or still open:
 | `ruby .claude/hooks/vendors.rb sync` | Clones what is missing, moves to the pinned commit when it changed, links enabled skills, removes links no longer enabled | Yes: `.claude/vendors/` and `.claude/skills/vendor--*` |
 | `ruby .claude/hooks/vendors.rb check` | Same as status, without network. Exit 1 on anything missing, not linked, stale, modified or unlicensed | No |
 
-Exit codes: 0 ok, 1 something missing or wrong, 2 usage error. The SessionStart hook runs `sync` and never blocks a session.
+Exit codes: 0 ok, 1 something missing or wrong, 2 usage error. The SessionStart hook runs `session`: a `sync` that never blocks a session and, when something failed, adds one line for the person.
 
 ## 8. Adding, changing or removing a vendor
 

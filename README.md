@@ -200,7 +200,7 @@ Run these scripts after adding, removing, or renaming any skill or rule. If Code
 | Hook | Event | What it does |
 |---|---|---|
 | **SessionStart** | Session begins | Injects project context (branch, Ruby/Rails version, pending migrations) |
-| **SessionStart** | Session begins | Clones the repositories in `.claude/vendors.yaml` on the first run, then prints where each one applies |
+| **SessionStart** | Session begins | Clones the repositories in `.claude/vendors.yaml` on the first run, then prints where each one applies. A failed download is shown to you in one line |
 | **PostToolUse** | After Edit/Write | Auto-formats Ruby files with RuboCop |
 | **PreToolUse** | Before Bash | Blocks destructive commands (rm -rf, DROP TABLE, force push to main) |
 | **TaskCompleted** | Task marked done | Quality gate: reminds to run tests and linting |

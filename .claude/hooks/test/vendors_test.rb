@@ -50,6 +50,33 @@ class VendorsTest < Minitest::Test
     Dir.children(framework).select { |n| n.start_with?("vendor--") }.sort
   end
 
+  def start_session(config)
+    File.write(File.join(@root, "vendors.yaml"), config)
+    assert_equal 0, VendorsSession.new(root: @root, out: @out).run
+    @out.string
+  end
+
+  def test_session_start_gives_plain_lists_when_all_is_well
+    assert_equal "vendors: 0 listed in #{File.basename(@root)}/vendors.yaml\n", start_session("vendors: {}\n")
+  end
+
+  def test_session_start_warns_the_person_and_keeps_the_lists_for_claude
+    use = [{ "mode" => "tandem", "stage" => "plan", "read" => "README.md", "when" => "x" }]
+    spec = { "url" => "file:///nowhere/at/all", "ref" => SHA, "use" => use }
+    answer = JSON.parse(start_session(YAML.dump("vendors" => { "axi" => spec })))
+    assert_includes answer["systemMessage"], "not downloaded or updated: axi (network"
+    assert_equal "SessionStart", answer.dig("hookSpecificOutput", "hookEventName")
+    assert_includes answer.dig("hookSpecificOutput", "additionalContext"), "vendors[1]{name,kind,ref,state,licence}:"
+  end
+
+  def test_session_start_names_a_mistake_in_the_list
+    answer = JSON.parse(start_session(YAML.dump("vendors" => { "axi" => { "url" => URL, "ref" => "main" } })))
+    assert_includes answer["systemMessage"], "Vendors: axi: "
+    @out.truncate(0)
+    @out.rewind
+    assert_includes JSON.parse(start_session("vendors: [\n"))["systemMessage"], "is not valid YAML"
+  end
+
   def test_a_vendor_without_use_is_neither_valid_nor_cloned
     valid, _skills, problems = @vendors.validate({ "axi" => { "url" => URL, "ref" => SHA } }, {})
     assert_empty valid
